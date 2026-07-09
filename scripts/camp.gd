@@ -123,10 +123,9 @@ func _build_npcs() -> void:
 		var holder := Node2D.new()
 		holder.position = spot
 		var sprite := AnimatedSprite2D.new()
-		sprite.sprite_frames = CharacterSprites.get_frames()
+		sprite.sprite_frames = CharacterSprites.get_frames(s["id"])
 		sprite.scale = Vector2(1.4, 1.4)
 		sprite.offset = Vector2(0, -12)
-		sprite.modulate = s["tint"]
 		sprite.play("idle_%d" % NPC_FACINGS[i % NPC_FACINGS.size()])
 		holder.add_child(sprite)
 		add_child(holder)

@@ -14,11 +14,11 @@ const PERKS := [
 
 const SURVIVORS := [
 	{"id": "soldier", "name": "Soldier", "desc": "Balanced all-rounder",
-		"tint": Color(1.0, 1.0, 1.0), "damage": 12.0, "hp": 100.0, "interval": 0.5, "speed": 320.0},
+		"damage": 12.0, "hp": 100.0, "interval": 0.5, "speed": 320.0},
 	{"id": "scout", "name": "Scout", "desc": "Fast and frail, rapid shots",
-		"tint": Color(0.72, 1.0, 0.8), "damage": 9.0, "hp": 80.0, "interval": 0.38, "speed": 380.0},
+		"damage": 9.0, "hp": 80.0, "interval": 0.38, "speed": 380.0},
 	{"id": "brute", "name": "Brute", "desc": "Slow, tough, heavy hitter",
-		"tint": Color(1.0, 0.72, 0.66), "damage": 18.0, "hp": 140.0, "interval": 0.7, "speed": 270.0},
+		"damage": 18.0, "hp": 140.0, "interval": 0.7, "speed": 270.0},
 ]
 
 const UPGRADE_DEFS := [
@@ -89,7 +89,7 @@ func _create_player() -> void:
 	if is_instance_valid(player):
 		player.remove_from_group("player")
 		player.queue_free()
-	player = Player.new()
+	player = Player.new(survivor_id)
 	player.died.connect(_on_player_died)
 	add_child(player)
 	_apply_base_stats()
@@ -101,7 +101,6 @@ func _apply_base_stats() -> void:
 	player.hp = player.max_hp
 	player.attack_interval = s["interval"] * pow(0.95, upgrades["rate"])
 	player.move_speed = s["speed"] * pow(1.03, upgrades["speed"])
-	player.set_tint(s["tint"])
 
 func _clear_area() -> void:
 	if is_instance_valid(room):
