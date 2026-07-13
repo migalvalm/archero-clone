@@ -11,7 +11,8 @@ For any Godot/GDScript work, follow the **godot-dev** skill
   Never guess API names.
 - Typed GDScript, tabs, snake_case. Actors are `.tscn` scenes under `scenes/`
   spawned via preload + `instantiate()` + `configure()`; game data lives in
-  `.tres` resources under `resources/`.
+  `.tres` resources under `resources/`; meta progression + saves live in the
+  `GameState` autoload (`scripts/game_state.gd`).
 - Verify changes with headless runs (Windows binary:
   `C:\Users\migue\Documents\Progams\Godot_v4.7-stable_win64_console.exe`);
   run `--import` first in fresh worktrees, and treat any `SCRIPT ERROR` in the

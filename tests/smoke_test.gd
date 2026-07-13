@@ -3,12 +3,17 @@
 extends SceneTree
 
 var main: Node
+var gs: Node
 var elapsed := 0.0
 var phase := 0
 var failures := 0
 var scrap_before_run := 0
 
 func _initialize() -> void:
+	# Isolate the test from the developer's real save file (and vice versa).
+	gs = root.get_node("GameState")
+	gs.save_enabled = false
+	gs.reset_to_defaults()
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 
@@ -28,23 +33,23 @@ func _process(delta: float) -> bool:
 				_check(main.mode == main.Mode.CAMP, "game boots into camp")
 				_check(is_instance_valid(main.player), "player spawned in camp")
 				_check(is_instance_valid(main.camp), "camp built")
-				_check(main.DATA.survivors.size() == 3, "game data registry loaded")
+				_check(gs.data.survivors.size() == 3, "game data registry loaded")
 				phase = 1
 		1:
 			# Upgrade bench math.
-			main.scrap = 100
+			gs.scrap = 100
 			var dmg_before: float = main.player.damage
 			main._on_upgrade_bought("damage")
 			_check(main.player.damage == dmg_before + 2.0, "upgrade raises base damage")
-			_check(main.scrap == 90, "upgrade deducts scrap")
-			_check(main.upgrade_cost("damage") == 15, "upgrade cost scales with level")
+			_check(gs.scrap == 90, "upgrade deducts scrap")
+			_check(gs.upgrade_cost("damage") == 15, "upgrade cost scales with level")
 			main.ui.hide_camp_menus()
 			# Survivor switch.
 			main._on_switch_confirmed("scout")
 			_check(main.player.move_speed == 380.0, "switching survivor applies its stats")
 			_check(main.player.damage == 9.0 + 2.0, "upgrades persist across survivors")
 			_check(main.player.weapon.kind == WeaponDef.Kind.MELEE, "scout wields the melee glove")
-			scrap_before_run = main.scrap
+			scrap_before_run = gs.scrap
 			main._start_expedition()
 			phase = 2
 		2:
@@ -61,7 +66,7 @@ func _process(delta: float) -> bool:
 			while main.pending_levels > 0:
 				main._on_perk_chosen("power")
 			_check(not paused, "game resumes after choosing perks")
-			_check(main.scrap == scrap_before_run + 100, "kills earn scrap")
+			_check(gs.scrap == scrap_before_run + 100, "kills earn scrap")
 			phase = 4
 		4:
 			# Melee: the scout's glove strike hits an enemy dragged into range.
@@ -111,8 +116,18 @@ func _process(delta: float) -> bool:
 			if main.mode == main.Mode.CAMP and not paused:
 				_check(is_instance_valid(main.camp), "death returns to camp")
 				_check(main.player.hp == main.player.max_hp, "camp restores hp")
-				_check(main.scrap > scrap_before_run, "scrap survives death")
+				_check(gs.scrap > scrap_before_run, "scrap survives death")
 				_check(main.level == 1, "run level resets")
+				# Save round-trip against a test-only file.
+				gs.save_path = "user://smoke_save.cfg"
+				gs.save_enabled = true
+				gs.scrap = 777
+				gs.save()
+				gs.scrap = 0
+				gs.load_save()
+				_check(gs.scrap == 777, "save round-trips meta state")
+				gs.save_enabled = false
+				DirAccess.remove_absolute(gs.save_path)
 				print("SMOKE TEST DONE — %d failure(s)" % failures)
 				return true
 		_:

@@ -1,8 +1,9 @@
 # archero-clone
 
-A 2D Archero-style game in Godot 4.7. Everything is built from code (one bootstrap
-scene at `scenes/main.tscn`) — a deliberate PoC style choice; a scene-based
-migration is the plan if this outgrows prototype stage.
+A 2D Archero-style game in Godot 4.7. Actors and UI are `.tscn` scenes under
+`scenes/`, all game data (classes, weapons, perks, upgrades, enemies, spawn
+table) lives in `.tres` resources under `resources/`, and meta progression
+persists through the `GameState` autoload.
 
 ## Game loop
 
@@ -33,24 +34,45 @@ Camp interactions trigger on walk-in. R returns to camp after game over.
 
 ## Structure
 
-- `scripts/main.gd` — game flow: camp/expedition modes, meta state (scrap,
-  upgrades, survivors), stages, XP/levels, perks, game over
-- `scripts/camp.gd` — the campsite hub: campfire, tents, upgrade bench, NPCs, gate
-- `scripts/player.gd` — movement, auto-aim attacks (bow shots or glove
+**Scenes** (`scenes/`): `main.tscn` is the boot scene (camera + UI);
+`camp.tscn`, `room.tscn`, `player.tscn`, `enemy.tscn`, `projectile.tscn`, and
+`melee_slash.tscn` are instantiated at runtime — the spawner owns the
+`preload`, calls `instantiate()` then `configure(data)` before `add_child()`.
+
+**Game data** (`resources/`): survivor classes, weapons, perks, upgrades,
+enemy archetypes, and the spawn table are `.tres` resources (typed Resource
+classes in `scripts/resources/`); `resources/game_data.tres` is the registry
+everything loads from. Balance tweaks and new content are data edits in the
+inspector, not code changes.
+
+**Scripts** (`scripts/`):
+- `game_state.gd` — `GameState` autoload: game data registry, meta progression
+  (scrap, upgrades, selected survivor), save/load
+- `main.gd` — game flow: camp/expedition modes, stages, XP/levels, perks, game over
+- `camp.gd` — the campsite hub: campfire, tents, upgrade bench, NPCs, gate
+- `player.gd` — movement, auto-aim attacks (bow shots or glove
   strikes per class), animated character
-- `scripts/melee_slash.gd` — short-lived arc flash where a glove strike lands
-- `scripts/character_sprites.gd` — builds SpriteFrames from `assets/character`
+- `melee_slash.gd` — short-lived arc flash where a glove strike lands
+- `character_sprites.gd` — builds SpriteFrames from `assets/character`
   sheets (128px cells, 8 direction rows clockwise from East, column count
   derived from sheet width)
-- `scripts/enemy.gd` — chaser / shooter / elite variants
-- `scripts/projectile.gd` — arrows and enemy bullets
-- `scripts/room.gd` — isometric arena: diamond-cut bounds, iso floor, walls, spawning, door
-- `scripts/iso.gd` — shared iso drawing helpers (diamonds, cubes, shadows)
-- `scripts/iso_block.gd` — cube obstacles (visuals + diamond collision footprint)
+- `enemy.gd` — data-driven enemy AI (chase / kite / shoot per `EnemyDef` flags)
+- `projectile.gd` — arrows and enemy bullets
+- `room.gd` — isometric arena: diamond-cut bounds, iso floor, walls, spawning, door
+- `ui.gd` — HUD, side panels, level-up / game-over / camp menus
+- `iso.gd` — shared iso drawing helpers (diamonds, cubes, shadows)
+- `iso_block.gd` — cube obstacles (visuals + diamond collision footprint)
 
 The view is isometric only visually — gameplay and physics run in plain screen
 space, and depth layering comes from merged Y-sorting (main + room).
-- `scripts/ui.gd` — HUD, level-up menu, game over screen
+
+## Saves
+
+Meta progression (scrap, upgrades, selected survivor) persists to
+`user://save.cfg` — on Windows that's
+`%APPDATA%\Godot\app_userdata\archero-clone\save.cfg`. Saves happen on
+upgrade purchase, survivor switch, room clear, camp return, and quit.
+Delete the file to reset progression.
 
 ## Verify
 

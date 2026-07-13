@@ -42,6 +42,11 @@ not ritual.
   `_ready()`. Game data is `.tres` resources under `resources/` (typed Resource
   classes in `scripts/resources/`). Procedural `_draw` visuals are the art
   style — keep them.
+- **GameState autoload** (`scripts/game_state.gd`, registered in
+  project.godot, deliberately no `class_name`): game data registry plus meta
+  progression persisted to `user://save.cfg`. When reproducing bugs, remember
+  a real save may exist — set `GameState.save_enabled = false` and
+  `reset_to_defaults()` like the smoke test does, or delete the save file.
 - **Naming**: snake_case functions/variables, leading `_` for private members,
   one PascalCase `class_name` per script.
 - **Indentation**: tabs.

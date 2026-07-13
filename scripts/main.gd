@@ -2,21 +2,15 @@ extends Node2D
 
 enum Mode { CAMP, EXPEDITION }
 
-## All designer data (classes, weapons, perks, upgrades, enemies, spawn table)
-## lives in .tres resources; this registry is the single entry point.
-const DATA: GameData = preload("res://resources/game_data.tres")
-
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const CAMP_SCENE := preload("res://scenes/camp.tscn")
 const ROOM_SCENE := preload("res://scenes/room.tscn")
 
-# Meta state — survives across expeditions.
-var mode := Mode.CAMP
-var scrap := 40
-var upgrades := {}  # upgrade id -> level, filled from DATA in _ready.
-var survivor_id := "soldier"
+# Meta state (scrap, upgrades, survivor) lives in the GameState autoload,
+# which also owns the game data registry and the save file.
 
 # Run state — reset per expedition.
+var mode := Mode.CAMP
 var stage := 1
 var level := 1
 var xp := 0
@@ -31,8 +25,6 @@ var ui: GameUI
 
 func _ready() -> void:
 	randomize()
-	for u in DATA.upgrades:
-		upgrades[String(u.id)] = 0
 	# The scene's Camera2D keeps the arena centered when the window is wider
 	# than the design resolution; Main's y_sort merges with the room's own
 	# Y-sort so everything overlaps correctly by screen depth.
@@ -47,10 +39,7 @@ func _ready() -> void:
 	_setup_dev_screenshot()
 
 func survivor_def(id: String) -> SurvivorClass:
-	return DATA.get_survivor(id)
-
-func upgrade_cost(id: String) -> int:
-	return DATA.get_upgrade(id).cost(upgrades[id])
+	return GameState.data.get_survivor(id)
 
 func _reset_run_state() -> void:
 	stage = 1
@@ -65,19 +54,19 @@ func _create_player() -> void:
 		player.remove_from_group("player")
 		player.queue_free()
 	player = PLAYER_SCENE.instantiate()
-	player.configure(survivor_def(survivor_id))
+	player.configure(survivor_def(GameState.survivor_id))
 	player.died.connect(_on_player_died)
 	add_child(player)
 	_apply_base_stats()
 
 func _apply_base_stats() -> void:
-	var s := survivor_def(survivor_id)
+	var s := survivor_def(GameState.survivor_id)
 	player.damage = s.damage
 	player.max_hp = s.max_hp
 	player.attack_interval = s.attack_interval
 	player.move_speed = s.move_speed
-	for u in DATA.upgrades:
-		var level: int = upgrades[String(u.id)]
+	for u in GameState.data.upgrades:
+		var level: int = GameState.upgrades[String(u.id)]
 		match u.stat:
 			UpgradeDef.Stat.DAMAGE:
 				player.damage = u.apply(player.damage, level)
@@ -104,10 +93,11 @@ func _enter_camp() -> void:
 	_reset_run_state()
 	_clear_area()
 	_create_player()
+	GameState.save()  # Camp return is a natural checkpoint (also covers death).
 	camp = CAMP_SCENE.instantiate()
 	var npcs: Array[SurvivorClass] = []
-	for s in DATA.survivors:
-		if s.id != survivor_id:
+	for s in GameState.data.survivors:
+		if s.id != GameState.survivor_id:
 			npcs.append(s)
 	camp.setup(npcs)
 	camp.exit_entered.connect(_on_camp_exit)
@@ -142,7 +132,7 @@ func _load_room() -> void:
 	for p in get_tree().get_nodes_in_group("projectiles"):
 		p.queue_free()
 	room = ROOM_SCENE.instantiate()
-	room.setup(stage, DATA.spawn_table)
+	room.setup(stage, GameState.data.spawn_table)
 	room.cleared.connect(ui.show_hint)
 	room.exit_entered.connect(_on_room_exit)
 	room.enemy_killed.connect(_on_enemy_killed)
@@ -154,11 +144,12 @@ func _load_room() -> void:
 
 func _on_room_exit() -> void:
 	stage += 1
+	GameState.save()  # Mid-run scrap checkpoint at every cleared room.
 	# Deferred: freeing the room's physics bodies mid-collision-callback is unsafe.
 	_load_room.call_deferred()
 
 func _on_enemy_killed(xp_value: int) -> void:
-	scrap += xp_value
+	GameState.add_scrap(xp_value)
 	xp += xp_value
 	while xp >= xp_needed:
 		xp -= xp_needed
@@ -172,7 +163,7 @@ func _show_perk_menu() -> void:
 	get_tree().paused = true
 	var ranged := player.weapon.kind == WeaponDef.Kind.RANGED
 	var pool: Array[PerkDef] = []
-	for perk in DATA.perks:
+	for perk in GameState.data.perks:
 		if perk.requires_ranged and not ranged:
 			continue
 		pool.append(perk)
@@ -190,7 +181,7 @@ func _on_perk_chosen(id: String) -> void:
 
 func _apply_perk(id: String) -> void:
 	perk_counts[id] = perk_counts.get(id, 0) + 1
-	player.apply_perk(DATA.get_perk(id))
+	player.apply_perk(GameState.data.get_perk(id))
 	_refresh_side_panels()
 
 func _refresh_side_panels() -> void:
@@ -205,7 +196,7 @@ func _refresh_side_panels() -> void:
 	stats.append(["Move speed", str(roundi(player.move_speed))])
 	stats.append(["Max HP", str(roundi(player.max_hp))])
 	var perks := []
-	for perk in DATA.perks:
+	for perk in GameState.data.perks:
 		var count: int = perk_counts.get(String(perk.id), 0)
 		if count > 0:
 			perks.append([perk.title, "x%d" % count])
@@ -219,22 +210,20 @@ func _on_upgrade_requested() -> void:
 
 func _show_upgrade_menu() -> void:
 	var entries: Array = []
-	for def in DATA.upgrades:
+	for def in GameState.data.upgrades:
 		var id := String(def.id)
-		var cost := def.cost(upgrades[id])
+		var level: int = GameState.upgrades[id]
+		var cost := def.cost(level)
 		entries.append({
 			"id": id,
-			"label": "%s %s  (Lv %d)  —  %d scrap" % [def.title, def.bonus_label, upgrades[id], cost],
-			"affordable": scrap >= cost,
+			"label": "%s %s  (Lv %d)  —  %d scrap" % [def.title, def.bonus_label, level, cost],
+			"affordable": GameState.scrap >= cost,
 		})
-	ui.show_upgrade_menu(entries, scrap)
+	ui.show_upgrade_menu(entries, GameState.scrap)
 
 func _on_upgrade_bought(id: String) -> void:
-	var cost := upgrade_cost(id)
-	if scrap < cost:
+	if not GameState.buy_upgrade(id):
 		return
-	scrap -= cost
-	upgrades[id] += 1
 	_apply_base_stats()
 	_refresh_side_panels()
 	_show_upgrade_menu()
@@ -244,7 +233,7 @@ func _on_switch_requested(id: String) -> void:
 	ui.show_switch_menu(survivor_def(id))
 
 func _on_switch_confirmed(id: String) -> void:
-	survivor_id = id
+	GameState.set_survivor(id)
 	ui.hide_camp_menus()
 	_enter_camp()
 
@@ -267,7 +256,7 @@ func _on_restart() -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(player):
 		var location := "Camp" if mode == Mode.CAMP else "Stage %d" % stage
-		ui.update_hud(player.hp, player.max_hp, xp, xp_needed, location, level, scrap)
+		ui.update_hud(player.hp, player.max_hp, xp, xp_needed, location, level, GameState.scrap)
 
 func _setup_dev_screenshot() -> void:
 	# Dev helper: ARCHERO_SCREENSHOT=/path/out.png godot --path . -> captures a frame and quits.
