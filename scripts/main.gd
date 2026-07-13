@@ -7,6 +7,8 @@ enum Mode { CAMP, EXPEDITION }
 const DATA: GameData = preload("res://resources/game_data.tres")
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
+const CAMP_SCENE := preload("res://scenes/camp.tscn")
+const ROOM_SCENE := preload("res://scenes/room.tscn")
 
 # Meta state — survives across expeditions.
 var mode := Mode.CAMP
@@ -31,17 +33,11 @@ func _ready() -> void:
 	randomize()
 	for u in DATA.upgrades:
 		upgrades[String(u.id)] = 0
-	# Merged with the room's own Y-sort so the player, enemies, projectiles,
-	# and obstacle cubes all overlap correctly by screen depth.
-	y_sort_enabled = true
-	# Keeps the arena centered when the window is wider than the design
-	# resolution (the stretch mode expands the viewport into the extra space).
-	var cam := Camera2D.new()
-	cam.position = Vector2(360.0, 640.0)
-	add_child(cam)
-	cam.make_current()
-	ui = GameUI.new()
-	add_child(ui)
+	# The scene's Camera2D keeps the arena centered when the window is wider
+	# than the design resolution; Main's y_sort merges with the room's own
+	# Y-sort so everything overlaps correctly by screen depth.
+	$Camera2D.make_current()
+	ui = $UI
 	ui.perk_chosen.connect(_on_perk_chosen)
 	ui.restart_requested.connect(_on_restart)
 	ui.upgrade_bought.connect(_on_upgrade_bought)
@@ -108,7 +104,7 @@ func _enter_camp() -> void:
 	_reset_run_state()
 	_clear_area()
 	_create_player()
-	camp = Camp.new()
+	camp = CAMP_SCENE.instantiate()
 	var npcs: Array[SurvivorClass] = []
 	for s in DATA.survivors:
 		if s.id != survivor_id:
@@ -145,7 +141,7 @@ func _load_room() -> void:
 		room.free()
 	for p in get_tree().get_nodes_in_group("projectiles"):
 		p.queue_free()
-	room = Room.new()
+	room = ROOM_SCENE.instantiate()
 	room.setup(stage, DATA.spawn_table)
 	room.cleared.connect(ui.show_hint)
 	room.exit_entered.connect(_on_room_exit)

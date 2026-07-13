@@ -17,7 +17,6 @@ const CUT_Y := 60.0
 const WALL_HEIGHT := 40.0
 const GATE_HALF := 70.0
 const PLAYER_SPAWN := Vector2(360.0, 960.0)
-const FIRE_POS := Vector2(360.0, 740.0)
 
 const FLOOR_COLOR := Color(0.13, 0.16, 0.12)
 const WALL_COLOR := Color(0.28, 0.3, 0.26)
@@ -35,7 +34,6 @@ func setup(npcs: Array[SurvivorClass]) -> void:
 	_npcs = npcs
 
 func _ready() -> void:
-	y_sort_enabled = true
 	_bounds = PackedVector2Array([
 		Vector2(LEFT + CUT_X, TOP),
 		Vector2(RIGHT - CUT_X, TOP),
@@ -46,7 +44,14 @@ func _ready() -> void:
 		Vector2(LEFT, BOTTOM - CUT_Y),
 		Vector2(LEFT, TOP + CUT_Y),
 	])
-	_build_floor()
+	_floor = $Floor
+	_floor.draw.connect(_draw_floor)
+	_floor.queue_redraw()
+	_fire = $Fire
+	_fire.draw.connect(_draw_fire)
+	$GateArea.body_entered.connect(func(body: Node) -> void:
+		if body is Player:
+			exit_entered.emit())
 	_build_walls()
 	_build_props()
 	_build_gate()
@@ -55,12 +60,6 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_fire_phase += delta
 	_fire.queue_redraw()
-
-func _build_floor() -> void:
-	_floor = Node2D.new()
-	_floor.draw.connect(_draw_floor)
-	add_child(_floor)
-	_floor.queue_redraw()
 
 func _build_walls() -> void:
 	var rects := [
@@ -78,22 +77,6 @@ func _build_walls() -> void:
 	_add_static_triangle([Vector2(RIGHT, BOTTOM), Vector2(RIGHT - CUT_X, BOTTOM), Vector2(RIGHT, BOTTOM - CUT_Y)])
 
 func _build_props() -> void:
-	# Campfire: flickering flame drawn every frame, small collision so the
-	# player walks around it, not through it.
-	_fire = Node2D.new()
-	_fire.position = FIRE_POS
-	_fire.draw.connect(_draw_fire)
-	add_child(_fire)
-	var fire_body := StaticBody2D.new()
-	fire_body.collision_layer = 16
-	fire_body.collision_mask = 0
-	var fire_shape := CollisionShape2D.new()
-	var fire_circle := CircleShape2D.new()
-	fire_circle.radius = 30.0
-	fire_shape.shape = fire_circle
-	fire_body.add_child(fire_shape)
-	fire_body.position = FIRE_POS
-	add_child(fire_body)
 	# Tents.
 	var tent_a := IsoBlock.create(70.0, 84.0)
 	tent_a.color = Color(0.42, 0.33, 0.24)
@@ -112,9 +95,8 @@ func _build_props() -> void:
 	_add_trigger(bench.position, 85.0, func(): upgrade_requested.emit())
 
 func _build_gate() -> void:
+	# The walk-in trigger itself is the scene's GateArea.
 	_add_world_label("EXPEDITION", Vector2(360.0, TOP - 64.0))
-	_add_trigger(Vector2(360.0, TOP - 20.0), 0.0, func(): exit_entered.emit(),
-		RectangleShape2D.new())
 
 func _build_npcs() -> void:
 	for i in _npcs.size():
@@ -142,18 +124,14 @@ func _add_world_label(text: String, center: Vector2) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(label)
 
-func _add_trigger(pos: Vector2, radius: float, on_enter: Callable, rect_shape: RectangleShape2D = null) -> void:
+func _add_trigger(pos: Vector2, radius: float, on_enter: Callable) -> void:
 	var area := Area2D.new()
 	area.collision_layer = 0
 	area.collision_mask = 1
 	var shape := CollisionShape2D.new()
-	if rect_shape != null:
-		rect_shape.size = Vector2(GATE_HALF * 2.0, WALL + 30.0)
-		shape.shape = rect_shape
-	else:
-		var circle := CircleShape2D.new()
-		circle.radius = radius
-		shape.shape = circle
+	var circle := CircleShape2D.new()
+	circle.radius = radius
+	shape.shape = circle
 	area.add_child(shape)
 	area.position = pos
 	area.body_entered.connect(func(body: Node) -> void:

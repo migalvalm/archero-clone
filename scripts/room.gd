@@ -42,7 +42,6 @@ func setup(p_stage: int, p_spawn_table: SpawnTable) -> void:
 	_spawn_table = p_spawn_table
 
 func _ready() -> void:
-	y_sort_enabled = true
 	_bounds = PackedVector2Array([
 		Vector2(LEFT + CUT_X, TOP),
 		Vector2(RIGHT - CUT_X, TOP),
@@ -53,19 +52,15 @@ func _ready() -> void:
 		Vector2(LEFT, BOTTOM - CUT_Y),
 		Vector2(LEFT, TOP + CUT_Y),
 	])
-	_build_floor()
+	# The floor is a scene child at y=0 so Y-sorting keeps it under
+	# everything that stands on it.
+	_floor = $Floor
+	_floor.draw.connect(_draw_floor)
+	_floor.queue_redraw()
 	_build_walls()
 	_build_obstacles()
 	_build_door()
 	_spawn_enemies()
-
-func _build_floor() -> void:
-	# The floor is a separate child at y=0 so Y-sorting keeps it under
-	# everything that stands on it.
-	_floor = Node2D.new()
-	_floor.draw.connect(_draw_floor)
-	add_child(_floor)
-	_floor.queue_redraw()
 
 func _build_walls() -> void:
 	var rects := [
@@ -119,17 +114,7 @@ func _build_obstacles() -> void:
 
 func _build_door() -> void:
 	_door_block = _add_static_rect(_door_rect)
-	var area := Area2D.new()
-	area.collision_layer = 0
-	area.collision_mask = 1
-	var shape := CollisionShape2D.new()
-	var rs := RectangleShape2D.new()
-	rs.size = _door_rect.size + Vector2(0.0, 30.0)
-	shape.shape = rs
-	area.add_child(shape)
-	area.position = _door_rect.get_center()
-	area.body_entered.connect(_on_door_body_entered)
-	add_child(area)
+	$DoorArea.body_entered.connect(_on_door_body_entered)
 
 func _add_static_rect(rect: Rect2) -> StaticBody2D:
 	var body := StaticBody2D.new()

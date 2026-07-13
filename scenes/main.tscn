@@ -1,6 +1,13 @@
-[gd_scene format=3 uid="uid://b821wakuqi2gd"]
+[gd_scene load_steps=3 format=3 uid="uid://b821wakuqi2gd"]
 
 [ext_resource type="Script" uid="uid://fs2syxklobr1" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="2_ui"]
 
 [node name="Main" type="Node2D" unique_id=773134670]
+y_sort_enabled = true
 script = ExtResource("1_main")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(360, 640)
+
+[node name="UI" parent="." instance=ExtResource("2_ui")]

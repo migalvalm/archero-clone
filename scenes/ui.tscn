@@ -1,0 +1,294 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui.gd" id="1_ui"]
+
+[node name="UI" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("1_ui")
+
+[node name="HudRoot" type="Control" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_right = 360.0
+mouse_filter = 2
+
+[node name="StageLabel" type="Label" parent="HudRoot"]
+unique_name_in_owner = true
+offset_top = 10.0
+offset_right = 720.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 32
+text = "Stage 1"
+horizontal_alignment = 1
+
+[node name="ScrapLabel" type="Label" parent="HudRoot"]
+unique_name_in_owner = true
+offset_left = 20.0
+offset_top = 24.0
+offset_right = 240.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.85, 0.75, 0.5, 1)
+theme_override_font_sizes/font_size = 22
+text = "Scrap 0"
+
+[node name="HpBg" type="ColorRect" parent="HudRoot"]
+offset_left = 20.0
+offset_top = 60.0
+offset_right = 320.0
+offset_bottom = 88.0
+color = Color(0.15, 0.05, 0.05, 0.9)
+
+[node name="HpFill" type="ColorRect" parent="HudRoot/HpBg"]
+unique_name_in_owner = true
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 298.0
+offset_bottom = 26.0
+color = Color(0.85, 0.25, 0.25, 1)
+
+[node name="HpLabel" type="Label" parent="HudRoot/HpBg"]
+unique_name_in_owner = true
+offset_right = 300.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LevelLabel" type="Label" parent="HudRoot"]
+unique_name_in_owner = true
+offset_left = 560.0
+offset_top = 60.0
+offset_right = 700.0
+offset_bottom = 88.0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 26
+text = "Lv 1"
+horizontal_alignment = 2
+
+[node name="XpBg" type="ColorRect" parent="HudRoot"]
+offset_left = 20.0
+offset_top = 100.0
+offset_right = 700.0
+offset_bottom = 112.0
+color = Color(0.1, 0.1, 0.12, 0.9)
+
+[node name="XpFill" type="ColorRect" parent="HudRoot/XpBg"]
+unique_name_in_owner = true
+offset_left = 1.0
+offset_top = 1.0
+offset_right = 1.0
+offset_bottom = 11.0
+color = Color(1, 0.8, 0.25, 1)
+
+[node name="HintLabel" type="Label" parent="HudRoot"]
+unique_name_in_owner = true
+visible = false
+offset_top = 128.0
+offset_right = 720.0
+offset_bottom = 158.0
+theme_override_colors/font_color = Color(0.5, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 22
+text = "Room cleared! Head through the green door"
+horizontal_alignment = 1
+
+[node name="LeftPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Margin" type="MarginContainer" parent="LeftPanel"]
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="StatsBox" type="VBoxContainer" parent="LeftPanel/Margin"]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="LeftPanel/Margin/StatsBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "STATS"
+horizontal_alignment = 1
+
+[node name="RightPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Margin" type="MarginContainer" parent="RightPanel"]
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="PerksBox" type="VBoxContainer" parent="RightPanel/Margin"]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="RightPanel/Margin/PerksBox"]
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "PASSIVES"
+horizontal_alignment = 1
+
+[node name="LevelMenu" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="LevelMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Center" type="CenterContainer" parent="LevelMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="LevelMenu/Center"]
+
+[node name="Margin" type="MarginContainer" parent="LevelMenu/Center/Panel"]
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="PerkBox" type="VBoxContainer" parent="LevelMenu/Center/Panel/Margin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 0)
+theme_override_constants/separation = 18
+
+[node name="LevelTitle" type="Label" parent="LevelMenu/Center/Panel/Margin/PerkBox"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 34
+text = "Level up!"
+horizontal_alignment = 1
+
+[node name="GameOver" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="GameOver"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Center" type="CenterContainer" parent="GameOver"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="GameOver/Center"]
+
+[node name="Margin" type="MarginContainer" parent="GameOver/Center/Panel"]
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="Box" type="VBoxContainer" parent="GameOver/Center/Panel/Margin"]
+custom_minimum_size = Vector2(480, 0)
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="GameOver/Center/Panel/Margin/Box"]
+theme_override_colors/font_color = Color(1, 0.35, 0.35, 1)
+theme_override_font_sizes/font_size = 48
+text = "GAME OVER"
+horizontal_alignment = 1
+
+[node name="GameOverStage" type="Label" parent="GameOver/Center/Panel/Margin/Box"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "You reached Stage 1"
+horizontal_alignment = 1
+
+[node name="RestartButton" type="Button" parent="GameOver/Center/Panel/Margin/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 70)
+theme_override_font_sizes/font_size = 26
+text = "Return to Camp (R)"
+
+[node name="UpgradeMenu" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="UpgradeMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Center" type="CenterContainer" parent="UpgradeMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="UpgradeMenu/Center"]
+
+[node name="Margin" type="MarginContainer" parent="UpgradeMenu/Center/Panel"]
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="UpgradeBox" type="VBoxContainer" parent="UpgradeMenu/Center/Panel/Margin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(540, 0)
+theme_override_constants/separation = 14
+
+[node name="UpgradeTitle" type="Label" parent="UpgradeMenu/Center/Panel/Margin/UpgradeBox"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 32
+text = "UPGRADES"
+horizontal_alignment = 1
+
+[node name="SwitchMenu" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="SwitchMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Center" type="CenterContainer" parent="SwitchMenu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="SwitchMenu/Center"]
+
+[node name="Margin" type="MarginContainer" parent="SwitchMenu/Center/Panel"]
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="SwitchBox" type="VBoxContainer" parent="SwitchMenu/Center/Panel/Margin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 0)
+theme_override_constants/separation = 14
