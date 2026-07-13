@@ -12,14 +12,18 @@ const PERKS := [
 	{"id": "heal", "title": "Mend", "desc": "Restore all HP"},
 ]
 
+# Scout and brute fight with gloves (melee): strikes only trigger in close
+# range, hit everything in a frontal arc, and arrow perks don't apply to them.
 const SURVIVORS := [
-	{"id": "soldier", "name": "Soldier", "desc": "Balanced all-rounder",
+	{"id": "soldier", "name": "Soldier", "desc": "Balanced all-rounder", "weapon": "bow",
 		"damage": 12.0, "hp": 100.0, "interval": 0.5, "speed": 320.0},
-	{"id": "scout", "name": "Scout", "desc": "Fast and frail, rapid shots",
+	{"id": "scout", "name": "Scout", "desc": "Fast and frail, quick jabs", "weapon": "glove",
 		"damage": 9.0, "hp": 80.0, "interval": 0.38, "speed": 380.0},
-	{"id": "brute", "name": "Brute", "desc": "Slow, tough, heavy hitter",
+	{"id": "brute", "name": "Brute", "desc": "Slow, tough, crushing blows", "weapon": "glove",
 		"damage": 18.0, "hp": 140.0, "interval": 0.7, "speed": 270.0},
 ]
+
+const BOW_ONLY_PERKS := ["multi", "pierce"]
 
 const UPGRADE_DEFS := [
 	{"id": "damage", "title": "Damage", "bonus": "+2"},
@@ -96,6 +100,7 @@ func _create_player() -> void:
 
 func _apply_base_stats() -> void:
 	var s := survivor_def(survivor_id)
+	player.weapon = s["weapon"]
 	player.damage = s["damage"] + 2.0 * upgrades["damage"]
 	player.max_hp = s["hp"] + 10.0 * upgrades["hp"]
 	player.hp = player.max_hp
@@ -129,7 +134,7 @@ func _enter_camp() -> void:
 	add_child(camp)
 	move_child(camp, 0)
 	player.position = Camp.PLAYER_SPAWN
-	player.velocity = Vector2.ZERO
+	player.reset_motion()
 	player.face(Vector2.DOWN)
 	ui.hide_overlays()
 	_refresh_side_panels()
@@ -162,7 +167,7 @@ func _load_room() -> void:
 	add_child(room)
 	move_child(room, 0)
 	player.position = Room.PLAYER_SPAWN
-	player.velocity = Vector2.ZERO
+	player.reset_motion()
 	ui.hide_hint()
 
 func _on_room_exit() -> void:
@@ -183,7 +188,11 @@ func _on_enemy_killed(xp_value: int) -> void:
 
 func _show_perk_menu() -> void:
 	get_tree().paused = true
-	var pool := PERKS.duplicate()
+	var pool: Array = []
+	for perk in PERKS:
+		if player.weapon != "bow" and perk["id"] in BOW_ONLY_PERKS:
+			continue
+		pool.append(perk)
 	pool.shuffle()
 	ui.show_level_menu(level - pending_levels + 1, pool.slice(0, 3))
 
@@ -218,13 +227,15 @@ func _apply_perk(id: String) -> void:
 
 func _refresh_side_panels() -> void:
 	var stats := [
+		["Weapon", "Glove" if player.weapon == "glove" else "Bow"],
 		["Damage", str(roundi(player.damage))],
-		["Fire rate", "%.1f/s" % (1.0 / player.attack_interval)],
-		["Arrows", str(player.multishot)],
-		["Pierce", str(player.pierce)],
-		["Move speed", str(roundi(player.move_speed))],
-		["Max HP", str(roundi(player.max_hp))],
+		["Attack rate", "%.1f/s" % (1.0 / player.attack_interval)],
 	]
+	if player.weapon == "bow":
+		stats.append(["Arrows", str(player.multishot)])
+		stats.append(["Pierce", str(player.pierce)])
+	stats.append(["Move speed", str(roundi(player.move_speed))])
+	stats.append(["Max HP", str(roundi(player.max_hp))])
 	var perks := []
 	for perk in PERKS:
 		var count: int = perk_counts.get(perk["id"], 0)

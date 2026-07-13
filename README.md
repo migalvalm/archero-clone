@@ -12,6 +12,9 @@ The game boots into the **Camp** — the meta hub. From there:
   (damage, max HP, fire rate, move speed); costs rise per level.
 - Walk up to a **survivor** (Soldier / Scout / Brute — different base stats)
   to switch characters. Upgrades are camp-wide and apply to everyone.
+  The Soldier shoots a bow; Scout and Brute fight with melee gloves —
+  they only swing when an enemy is in close range, lunge into the punch, and
+  hit everything in a frontal arc (arrow perks are excluded from their pool).
 - Walk through the **EXPEDITION gate** to start an Arena run.
 
 **Arena expeditions**: isometric room-by-room progression. Clear all enemies,
@@ -24,7 +27,8 @@ persist, run levels and perks reset.
 
 ## Controls
 
-WASD / arrow keys to move. Standing still auto-fires at the nearest enemy.
+WASD / arrow keys to move. Standing still auto-attacks the nearest enemy
+(melee classes only swing once it is in reach).
 Camp interactions trigger on walk-in. R returns to camp after game over.
 
 ## Structure
@@ -32,9 +36,12 @@ Camp interactions trigger on walk-in. R returns to camp after game over.
 - `scripts/main.gd` — game flow: camp/expedition modes, meta state (scrap,
   upgrades, survivors), stages, XP/levels, perks, game over
 - `scripts/camp.gd` — the campsite hub: campfire, tents, upgrade bench, NPCs, gate
-- `scripts/player.gd` — movement, auto-aim shooting, animated character
+- `scripts/player.gd` — movement, auto-aim attacks (bow shots or glove
+  strikes per class), animated character
+- `scripts/melee_slash.gd` — short-lived arc flash where a glove strike lands
 - `scripts/character_sprites.gd` — builds SpriteFrames from `assets/character`
-  sheets (14 frames x 8 directions per 128px cell, rows clockwise from East)
+  sheets (128px cells, 8 direction rows clockwise from East, column count
+  derived from sheet width)
 - `scripts/enemy.gd` — chaser / shooter / elite variants
 - `scripts/projectile.gd` — arrows and enemy bullets
 - `scripts/room.gd` — isometric arena: diamond-cut bounds, iso floor, walls, spawning, door
