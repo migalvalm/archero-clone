@@ -23,6 +23,7 @@ var _attack_cd := 0.0
 var _invuln := 0.0
 var _aim_dir := Vector2.UP
 var _lunge_vel := Vector2.ZERO
+var _punch_left := false
 var _sprite: AnimatedSprite2D
 
 func _init(character_class := "soldier") -> void:
@@ -100,7 +101,10 @@ func _melee_strike() -> void:
 	_aim_dir = to_target.normalized()
 	_attack_cd = attack_interval
 	_sprite.stop()
-	_sprite.play("attack_%d" % CharacterSprites.dir_index(_aim_dir))
+	# Alternate the two punch sheets for a jab/cross combo feel.
+	_punch_left = not _punch_left
+	var punch_anim := "attack2" if _punch_left else "attack3"
+	_sprite.play("%s_%d" % [punch_anim, CharacterSprites.dir_index(_aim_dir)])
 	_lunge_vel = _aim_dir * LUNGE_SPEED
 	var arc_cos := cos(MELEE_ARC * 0.5)
 	for e in get_tree().get_nodes_in_group("enemies"):

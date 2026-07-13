@@ -40,7 +40,8 @@ Camp interactions trigger on walk-in. R returns to camp after game over.
   strikes per class), animated character
 - `scripts/melee_slash.gd` — short-lived arc flash where a glove strike lands
 - `scripts/character_sprites.gd` — builds SpriteFrames from `assets/character`
-  sheets (14 frames x 8 directions per 128px cell, rows clockwise from East)
+  sheets (128px cells, 8 direction rows clockwise from East, column count
+  derived from sheet width)
 - `scripts/enemy.gd` — chaser / shooter / elite variants
 - `scripts/projectile.gd` — arrows and enemy bullets
 - `scripts/room.gd` — isometric arena: diamond-cut bounds, iso floor, walls, spawning, door

@@ -2,17 +2,20 @@ class_name CharacterSprites
 extends RefCounted
 ## Builds a SpriteFrames per character class from the isometric sheets in
 ## assets/character/<class> (folder names match the survivor ids in main.gd).
-## Each sheet is a 14-column x 8-row grid of 128x128 frames; rows are facing
-## directions rotating clockwise from East (row 0 = E, 2 = S, 4 = W, 6 = N).
+## Each sheet is a grid of 128x128 frames — 8 rows of facing directions
+## rotating clockwise from East (row 0 = E, 2 = S, 4 = W, 6 = N); the column
+## count varies per sheet (most are 14, some punch sheets are 15) so it is
+## derived from the texture width.
 
 const FRAME_SIZE := 128
-const COLUMNS := 14
 const DIRECTIONS := 8
 
 const SHEETS := {
 	"idle": "Idle.png",
 	"run": "Run.png",
-	"attack": "Attack1.png",
+	"attack": "Attack1.png",  # Bow shot.
+	"attack2": "Attack2.png",  # Glove punches — strikes alternate between these two.
+	"attack3": "Attack3.png",
 	"die": "Die.png",
 }
 const LOOPING := ["idle", "run"]
@@ -29,12 +32,13 @@ static func _build(character_class: String) -> SpriteFrames:
 	frames.remove_animation("default")
 	for anim_name: String in SHEETS:
 		var tex: Texture2D = load("res://assets/character/%s/%s" % [character_class, SHEETS[anim_name]])
+		var columns := tex.get_width() / FRAME_SIZE
 		for dir in DIRECTIONS:
 			var full := "%s_%d" % [anim_name, dir]
 			frames.add_animation(full)
 			frames.set_animation_speed(full, 18.0)
 			frames.set_animation_loop(full, anim_name in LOOPING)
-			for col in COLUMNS:
+			for col in columns:
 				var frame := AtlasTexture.new()
 				frame.atlas = tex
 				frame.region = Rect2(col * FRAME_SIZE, dir * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE)
