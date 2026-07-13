@@ -6,6 +6,8 @@ enum Mode { CAMP, EXPEDITION }
 ## lives in .tres resources; this registry is the single entry point.
 const DATA: GameData = preload("res://resources/game_data.tres")
 
+const PLAYER_SCENE := preload("res://scenes/player.tscn")
+
 # Meta state — survives across expeditions.
 var mode := Mode.CAMP
 var scrap := 40
@@ -66,7 +68,8 @@ func _create_player() -> void:
 	if is_instance_valid(player):
 		player.remove_from_group("player")
 		player.queue_free()
-	player = Player.new(survivor_def(survivor_id))
+	player = PLAYER_SCENE.instantiate()
+	player.configure(survivor_def(survivor_id))
 	player.died.connect(_on_player_died)
 	add_child(player)
 	_apply_base_stats()

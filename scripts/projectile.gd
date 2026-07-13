@@ -8,26 +8,16 @@ var pierce := 0
 
 var _life := 2.5
 
-static func create(p_from_player: bool, p_damage: float, p_vel: Vector2, p_pierce: int) -> Projectile:
-	var p := Projectile.new()
-	p.from_player = p_from_player
-	p.damage = p_damage
-	p.vel = p_vel
-	p.pierce = p_pierce
-	return p
-
-func _init() -> void:
-	add_to_group("projectiles")
-	collision_layer = 0
-	body_entered.connect(_on_body_entered)
+## Call between instantiate() and add_child(); only stores data.
+func configure(p_from_player: bool, p_damage: float, p_vel: Vector2, p_pierce: int) -> void:
+	from_player = p_from_player
+	damage = p_damage
+	vel = p_vel
+	pierce = p_pierce
 
 func _ready() -> void:
 	collision_mask = (2 if from_player else 1) | 16
-	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 7.0
-	shape.shape = circle
-	add_child(shape)
+	body_entered.connect(_on_body_entered)
 
 func _physics_process(delta: float) -> void:
 	position += vel * delta

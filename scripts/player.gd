@@ -3,6 +3,9 @@ extends CharacterBody2D
 
 signal died
 
+const PROJECTILE_SCENE := preload("res://scenes/projectile.tscn")
+const MELEE_SLASH_SCENE := preload("res://scenes/melee_slash.tscn")
+
 var survivor: SurvivorClass
 var weapon: WeaponDef
 var move_speed := 320.0
@@ -20,24 +23,14 @@ var _lunge_vel := Vector2.ZERO
 var _punch_left := false
 var _sprite: AnimatedSprite2D
 
-func _init(p_survivor: SurvivorClass) -> void:
+## Call between instantiate() and add_child(); only stores data.
+func configure(p_survivor: SurvivorClass) -> void:
 	survivor = p_survivor
 	weapon = p_survivor.weapon
-	add_to_group("player")
-	collision_layer = 1
-	collision_mask = 2 | 16
-	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 20.0
-	shape.shape = circle
-	add_child(shape)
-	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = CharacterSprites.get_frames(survivor.id)
-	_sprite.scale = Vector2(1.4, 1.4)
-	_sprite.offset = Vector2(0, -12)
-	add_child(_sprite)
 
 func _ready() -> void:
+	_sprite = $Sprite
+	_sprite.sprite_frames = CharacterSprites.get_frames(survivor.id)
 	_sprite.play("idle_%d" % CharacterSprites.dir_index(_aim_dir))
 
 func _physics_process(delta: float) -> void:
@@ -82,7 +75,8 @@ func _shoot_nearest() -> void:
 	for i in multishot:
 		var spread := (i - (multishot - 1) * 0.5) * weapon.spread_step
 		var dir := _aim_dir.rotated(spread)
-		var arrow := Projectile.create(true, damage, dir * weapon.projectile_speed, pierce)
+		var arrow: Projectile = PROJECTILE_SCENE.instantiate()
+		arrow.configure(true, damage, dir * weapon.projectile_speed, pierce)
 		arrow.position = global_position + dir * weapon.muzzle_offset
 		get_parent().add_child(arrow)
 
@@ -108,7 +102,9 @@ func _melee_strike() -> void:
 		var dist := to_e.length()
 		if dist <= weapon.hit_range and (dist < 1.0 or to_e.normalized().dot(_aim_dir) >= arc_cos):
 			e.take_damage(damage)
-	add_child(MeleeSlash.create(_aim_dir, weapon.hit_range, weapon.arc))
+	var slash: MeleeSlash = MELEE_SLASH_SCENE.instantiate()
+	slash.configure(_aim_dir, weapon.hit_range, weapon.arc)
+	add_child(slash)
 
 func _nearest_enemy() -> Node2D:
 	var best: Node2D = null

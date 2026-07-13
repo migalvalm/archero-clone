@@ -8,6 +8,8 @@ signal cleared
 signal exit_entered
 signal enemy_killed(xp_value: int)
 
+const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
+
 const LEFT := 40.0
 const RIGHT := 680.0
 const TOP := 230.0
@@ -155,7 +157,8 @@ func _add_static_triangle(points: Array) -> void:
 
 func _spawn_enemies() -> void:
 	for def in _spawn_table.defs_for_stage(stage):
-		var e := Enemy.create(def, stage)
+		var e: Enemy = ENEMY_SCENE.instantiate()
+		e.configure(def, stage)
 		e.position = _find_spawn_pos(e.radius)
 		e.died.connect(_on_enemy_died)
 		add_child(e)

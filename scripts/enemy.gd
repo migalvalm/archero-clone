@@ -3,6 +3,8 @@ extends CharacterBody2D
 
 signal died(xp_value: int)
 
+const PROJECTILE_SCENE := preload("res://scenes/projectile.tscn")
+
 var def: EnemyDef
 var max_hp := 26.0
 var hp := 26.0
@@ -14,28 +16,19 @@ var radius := 18.0
 var _touch_cd := 0.0
 var _shoot_cd := 2.0
 
-static func create(p_def: EnemyDef, stage: int) -> Enemy:
-	var e := Enemy.new()
-	e.def = p_def
-	e.max_hp = p_def.base_hp * (1.0 + p_def.hp_scale_per_stage * (stage - 1))
-	e.hp = e.max_hp
-	e.speed = randf_range(p_def.speed_min, p_def.speed_max)
-	e.contact_damage = p_def.contact_damage_base + p_def.contact_damage_per_stage * (stage - 1)
-	e.xp_value = p_def.xp_value
-	e.radius = p_def.radius
-	return e
-
-func _init() -> void:
-	add_to_group("enemies")
-	collision_layer = 2
-	collision_mask = 1 | 2 | 16
+## Call between instantiate() and add_child(); only stores data.
+func configure(p_def: EnemyDef, stage: int) -> void:
+	def = p_def
+	max_hp = p_def.base_hp * (1.0 + p_def.hp_scale_per_stage * (stage - 1))
+	hp = max_hp
+	speed = randf_range(p_def.speed_min, p_def.speed_max)
+	contact_damage = p_def.contact_damage_base + p_def.contact_damage_per_stage * (stage - 1)
+	xp_value = p_def.xp_value
+	radius = p_def.radius
 
 func _ready() -> void:
-	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = radius
-	shape.shape = circle
-	add_child(shape)
+	# The scene's shape is local-to-scene, so this doesn't touch other enemies.
+	($CollisionShape2D.shape as CircleShape2D).radius = radius
 	_shoot_cd = randf_range(1.2, 2.2)
 
 func _physics_process(delta: float) -> void:
@@ -58,7 +51,8 @@ func _physics_process(delta: float) -> void:
 		_shoot_cd -= delta
 		if _shoot_cd <= 0.0:
 			_shoot_cd = randf_range(def.shot_interval_min, def.shot_interval_max)
-			var bullet := Projectile.create(false, contact_damage, dir * def.shot_speed, 0)
+			var bullet: Projectile = PROJECTILE_SCENE.instantiate()
+			bullet.configure(false, contact_damage, dir * def.shot_speed, 0)
 			bullet.position = global_position + dir * (radius + 10.0)
 			get_parent().add_child(bullet)
 	move_and_slide()

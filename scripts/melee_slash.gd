@@ -9,12 +9,11 @@ var _dir := Vector2.RIGHT
 var _reach := 185.0
 var _arc := PI * 0.62
 
-static func create(dir: Vector2, reach: float, arc: float) -> MeleeSlash:
-	var s := MeleeSlash.new()
-	s._dir = dir
-	s._reach = reach
-	s._arc = arc
-	return s
+## Call between instantiate() and add_child(); only stores data.
+func configure(dir: Vector2, reach: float, arc: float) -> void:
+	_dir = dir
+	_reach = reach
+	_arc = arc
 
 func _ready() -> void:
 	var tween := create_tween()

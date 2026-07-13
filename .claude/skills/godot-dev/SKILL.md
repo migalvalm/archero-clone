@@ -35,9 +35,13 @@ not ritual.
 
 - **Typed GDScript everywhere**: `:=` inference, typed parameters, explicit
   return types (`-> void`), typed member variables. Match the existing scripts.
-- **Everything is built from code**: one bootstrap scene (`scenes/main.tscn`);
-  all nodes are constructed in `_init()`/`_ready()`. This is a deliberate PoC
-  choice — do not add new `.tscn` scenes unless asked.
+- **Scenes + resources**: actors are `.tscn` scenes under `scenes/` (root node
+  carries the script; shapes, sprite, groups, and layers live in the scene).
+  The spawner owns the `preload` and calls `instantiate()` then `configure(...)`
+  before `add_child()`; `configure()` only stores data — node work belongs in
+  `_ready()`. Game data is `.tres` resources under `resources/` (typed Resource
+  classes in `scripts/resources/`). Procedural `_draw` visuals are the art
+  style — keep them.
 - **Naming**: snake_case functions/variables, leading `_` for private members,
   one PascalCase `class_name` per script.
 - **Indentation**: tabs.
