@@ -4,6 +4,7 @@ extends CharacterBody2D
 signal died(xp_value: int)
 
 const PROJECTILE_SCENE := preload("res://scenes/projectile.tscn")
+const HIT_SPLASH_SCENE := preload("res://scenes/hit_splash.tscn")
 
 const SPRITE_SCALE := 1.4  # Matches the player; the sheets share one pixel scale.
 const FEET_BELOW_CENTER := 0.24  # Feet sit ~24% of a frame below its center.
@@ -105,12 +106,24 @@ func take_damage(amount: float) -> void:
 	if hp <= 0.0:
 		return  # Already dead; a second projectile can still hit in the same frame.
 	hp -= amount
+	_spawn_splash()
 	modulate = Color(3.0, 3.0, 3.0)
 	var tween := create_tween()
 	tween.tween_property(self, "modulate", Color.WHITE, 0.15)
 	queue_redraw()
 	if hp <= 0.0:
 		_die()
+
+## Bursts blood (acid for the radioactive shooter) at the enemy's feet; the
+## splash lingers as a ground stain until the room is torn down.
+func _spawn_splash() -> void:
+	var splash: HitSplash = HIT_SPLASH_SCENE.instantiate()
+	splash.configure(def.hit_splash, SPRITE_SCALE * radius / 18.0)
+	splash.position = global_position + Vector2(
+		randf_range(-radius * 0.4, radius * 0.4),
+		radius * 0.6 + randf_range(-radius * 0.2, radius * 0.2)
+	)
+	get_parent().add_child(splash)
 
 func _die() -> void:
 	_dying = true

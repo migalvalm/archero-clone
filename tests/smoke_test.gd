@@ -11,8 +11,11 @@ var scrap_before_run := 0
 
 func _initialize() -> void:
 	# Isolate the test from the developer's real save file (and vice versa).
+	# GameState._ready runs after this and calls load_save, so swapping the
+	# path (not just resetting here) is what keeps the real save out.
 	gs = root.get_node("GameState")
 	gs.save_enabled = false
+	gs.save_path = "user://smoke_save.cfg"
 	gs.reset_to_defaults()
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)

@@ -16,6 +16,8 @@ extends Resource
 @export var radius := 18.0
 ## Sprite-sheet folder names under assets/enemies; each spawn picks one at random.
 @export var sprite_folders: PackedStringArray = []
+## Splash folder under assets/enemies burst on every hit (e.g. "Blood", "Acid").
+@export var hit_splash := "Blood"
 @export var kites := false  # Keeps its distance from the player instead of chasing.
 @export var shoots := false
 @export var shot_speed := 370.0

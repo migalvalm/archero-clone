@@ -12,5 +12,6 @@ contact_damage_base = 9.0
 xp_value = 4
 radius = 16.0
 sprite_folders = PackedStringArray("ZombieRadioactive1", "ZombieRadioactive2", "ZombieRadioactive3")
+hit_splash = "Acid"
 kites = true
 shoots = true

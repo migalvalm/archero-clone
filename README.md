@@ -53,6 +53,8 @@ inspector, not code changes.
 - `player.gd` — movement, auto-aim attacks (bow shots or glove
   strikes per class), animated character
 - `melee_slash.gd` — short-lived arc flash where a glove strike lands
+- `hit_splash.gd` — blood/acid burst where an enemy takes a hit, lingering
+  as a ground stain
 - `character_sprites.gd` — builds SpriteFrames from `assets/character` and
   `assets/enemies` sheets (square cells sized from sheet height / 8, 8
   direction rows clockwise from East, column count derived from sheet width)
