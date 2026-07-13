@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SurvivorClass" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/survivor_class.gd" id="1_kklto"]
+[ext_resource type="Resource" path="res://resources/weapons/bow.tres" id="2_vcb7i"]
+
+[resource]
+script = ExtResource("1_kklto")
+id = &"soldier"
+display_name = "Soldier"
+description = "Balanced all-rounder"
+weapon = ExtResource("2_vcb7i")
+damage = 12.0

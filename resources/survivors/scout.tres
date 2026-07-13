@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SurvivorClass" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/survivor_class.gd" id="1_m7i2w"]
+[ext_resource type="Resource" path="res://resources/weapons/glove.tres" id="2_swpwy"]
+
+[resource]
+script = ExtResource("1_m7i2w")
+id = &"scout"
+display_name = "Scout"
+description = "Fast and frail, quick jabs"
+weapon = ExtResource("2_swpwy")
+damage = 9.0
+max_hp = 80.0
+attack_interval = 0.38
+move_speed = 380.0

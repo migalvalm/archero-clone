@@ -3,21 +3,15 @@ extends CharacterBody2D
 
 signal died
 
-const MELEE_RANGE := 160.0  # An enemy must be this close before a glove user swings.
-const MELEE_HIT_RANGE := 185.0  # Slightly beyond trigger range so the lunge never whiffs.
-const MELEE_ARC := PI * 0.62  # ~112 degree frontal arc; every enemy inside it is hit.
-const LUNGE_SPEED := 420.0
-const LUNGE_DECEL := 2600.0
-
+var survivor: SurvivorClass
+var weapon: WeaponDef
 var move_speed := 320.0
 var max_hp := 100.0
 var hp := 100.0
 var damage := 12.0
 var attack_interval := 0.25
-var weapon := "bow"
 var multishot := 1
 var pierce := 0
-var arrow_speed := 620.0
 
 var _attack_cd := 0.0
 var _invuln := 0.0
@@ -26,7 +20,9 @@ var _lunge_vel := Vector2.ZERO
 var _punch_left := false
 var _sprite: AnimatedSprite2D
 
-func _init(character_class := "soldier") -> void:
+func _init(p_survivor: SurvivorClass) -> void:
+	survivor = p_survivor
+	weapon = p_survivor.weapon
 	add_to_group("player")
 	collision_layer = 1
 	collision_mask = 2 | 16
@@ -36,7 +32,7 @@ func _init(character_class := "soldier") -> void:
 	shape.shape = circle
 	add_child(shape)
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = CharacterSprites.get_frames(character_class)
+	_sprite.sprite_frames = CharacterSprites.get_frames(survivor.id)
 	_sprite.scale = Vector2(1.4, 1.4)
 	_sprite.offset = Vector2(0, -12)
 	add_child(_sprite)
@@ -49,7 +45,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	_lunge_vel = _lunge_vel.move_toward(Vector2.ZERO, LUNGE_DECEL * delta)
+	_lunge_vel = _lunge_vel.move_toward(Vector2.ZERO, weapon.lunge_decel * delta)
 	velocity = input_dir * move_speed + _lunge_vel
 	move_and_slide()
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
@@ -57,7 +53,7 @@ func _physics_process(delta: float) -> void:
 	if input_dir != Vector2.ZERO:
 		_aim_dir = input_dir.normalized()
 	elif _attack_cd == 0.0:
-		if weapon == "glove":
+		if weapon.kind == WeaponDef.Kind.MELEE:
 			_melee_strike()
 		else:
 			_shoot_nearest()
@@ -84,10 +80,10 @@ func _shoot_nearest() -> void:
 	_sprite.stop()
 	_sprite.play("attack_%d" % CharacterSprites.dir_index(_aim_dir))
 	for i in multishot:
-		var spread := (i - (multishot - 1) * 0.5) * 0.16
+		var spread := (i - (multishot - 1) * 0.5) * weapon.spread_step
 		var dir := _aim_dir.rotated(spread)
-		var arrow := Projectile.create(true, damage, dir * arrow_speed, pierce)
-		arrow.position = global_position + dir * 50.0
+		var arrow := Projectile.create(true, damage, dir * weapon.projectile_speed, pierce)
+		arrow.position = global_position + dir * weapon.muzzle_offset
 		get_parent().add_child(arrow)
 
 func _melee_strike() -> void:
@@ -96,7 +92,7 @@ func _melee_strike() -> void:
 	if target == null:
 		return
 	var to_target := target.global_position - global_position
-	if to_target.length() > MELEE_RANGE:
+	if to_target.length() > weapon.trigger_range:
 		return
 	_aim_dir = to_target.normalized()
 	_attack_cd = attack_interval
@@ -105,14 +101,14 @@ func _melee_strike() -> void:
 	_punch_left = not _punch_left
 	var punch_anim := "attack2" if _punch_left else "attack3"
 	_sprite.play("%s_%d" % [punch_anim, CharacterSprites.dir_index(_aim_dir)])
-	_lunge_vel = _aim_dir * LUNGE_SPEED
-	var arc_cos := cos(MELEE_ARC * 0.5)
+	_lunge_vel = _aim_dir * weapon.lunge_speed
+	var arc_cos := cos(weapon.arc * 0.5)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var to_e: Vector2 = e.global_position - global_position
 		var dist := to_e.length()
-		if dist <= MELEE_HIT_RANGE and (dist < 1.0 or to_e.normalized().dot(_aim_dir) >= arc_cos):
+		if dist <= weapon.hit_range and (dist < 1.0 or to_e.normalized().dot(_aim_dir) >= arc_cos):
 			e.take_damage(damage)
-	add_child(MeleeSlash.create(_aim_dir, MELEE_HIT_RANGE, MELEE_ARC))
+	add_child(MeleeSlash.create(_aim_dir, weapon.hit_range, weapon.arc))
 
 func _nearest_enemy() -> Node2D:
 	var best: Node2D = null
@@ -131,6 +127,24 @@ func face(dir: Vector2) -> void:
 func reset_motion() -> void:
 	velocity = Vector2.ZERO
 	_lunge_vel = Vector2.ZERO
+
+func apply_perk(perk: PerkDef) -> void:
+	match perk.effect:
+		PerkDef.Effect.ATTACK_SPEED_MULT:
+			attack_interval *= perk.magnitude
+		PerkDef.Effect.DAMAGE_MULT:
+			damage *= perk.magnitude
+		PerkDef.Effect.MULTISHOT_ADD:
+			multishot += int(perk.magnitude)
+		PerkDef.Effect.PIERCE_ADD:
+			pierce += int(perk.magnitude)
+		PerkDef.Effect.MAX_HP_ADD:
+			max_hp += perk.magnitude
+			hp += perk.magnitude
+		PerkDef.Effect.MOVE_SPEED_MULT:
+			move_speed *= perk.magnitude
+		PerkDef.Effect.HEAL_FULL:
+			hp = max_hp
 
 func take_damage(amount: float) -> void:
 	if _invuln > 0.0 or hp <= 0.0:

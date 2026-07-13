@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3]
+
+[ext_resource type="Resource" path="res://resources/enemies/chaser.tres" id="1_sgtsu"]
+[ext_resource type="Resource" path="res://resources/enemies/elite.tres" id="2_t5mnu"]
+[ext_resource type="Script" path="res://scripts/resources/spawn_table.gd" id="3_fpc73"]
+[ext_resource type="Resource" path="res://resources/enemies/shooter.tres" id="4_gxx1i"]
+
+[resource]
+script = ExtResource("3_fpc73")
+chaser = ExtResource("1_sgtsu")
+shooter = ExtResource("4_gxx1i")
+elite = ExtResource("2_t5mnu")

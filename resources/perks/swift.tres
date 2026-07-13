@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PerkDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/perk_def.gd" id="1_xiw1j"]
+
+[resource]
+script = ExtResource("1_xiw1j")
+id = &"swift"
+title = "Swift Boots"
+description = "Move speed +12%"
+effect = 5
+magnitude = 1.12

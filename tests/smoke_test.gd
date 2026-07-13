@@ -28,6 +28,7 @@ func _process(delta: float) -> bool:
 				_check(main.mode == main.Mode.CAMP, "game boots into camp")
 				_check(is_instance_valid(main.player), "player spawned in camp")
 				_check(is_instance_valid(main.camp), "camp built")
+				_check(main.DATA.survivors.size() == 3, "game data registry loaded")
 				phase = 1
 		1:
 			# Upgrade bench math.
@@ -42,7 +43,7 @@ func _process(delta: float) -> bool:
 			main._on_switch_confirmed("scout")
 			_check(main.player.move_speed == 380.0, "switching survivor applies its stats")
 			_check(main.player.damage == 9.0 + 2.0, "upgrades persist across survivors")
-			_check(main.player.weapon == "glove", "scout wields the melee glove")
+			_check(main.player.weapon.kind == WeaponDef.Kind.MELEE, "scout wields the melee glove")
 			scrap_before_run = main.scrap
 			main._start_expedition()
 			phase = 2

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PerkDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/perk_def.gd" id="1_544oc"]
+
+[resource]
+script = ExtResource("1_544oc")
+id = &"multi"
+title = "Multishot"
+description = "+1 arrow per volley"
+effect = 2
+requires_ranged = true

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PerkDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/perk_def.gd" id="1_mwc2x"]
+
+[resource]
+script = ExtResource("1_mwc2x")
+id = &"heal"
+title = "Mend"
+description = "Restore all HP"
+effect = 6
+magnitude = 0.0

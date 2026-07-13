@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="GameData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/perk_def.gd" id="1_pio6x"]
+[ext_resource type="Resource" path="res://resources/perks/rapid.tres" id="2_2rm8q"]
+[ext_resource type="Resource" path="res://resources/perks/power.tres" id="3_bdmhm"]
+[ext_resource type="Resource" path="res://resources/perks/multi.tres" id="4_ebnl3"]
+[ext_resource type="Resource" path="res://resources/perks/pierce.tres" id="5_sdou3"]
+[ext_resource type="Resource" path="res://resources/perks/vital.tres" id="6_4b1nl"]
+[ext_resource type="Resource" path="res://resources/perks/swift.tres" id="7_63f53"]
+[ext_resource type="Resource" path="res://resources/perks/heal.tres" id="8_obpou"]
+[ext_resource type="Script" path="res://scripts/resources/game_data.gd" id="9_5qh7m"]
+[ext_resource type="Resource" path="res://resources/spawn_table.tres" id="10_qlxfl"]
+[ext_resource type="Script" path="res://scripts/resources/survivor_class.gd" id="11_urygg"]
+[ext_resource type="Resource" path="res://resources/survivors/soldier.tres" id="12_22mxl"]
+[ext_resource type="Resource" path="res://resources/survivors/scout.tres" id="13_qipyu"]
+[ext_resource type="Resource" path="res://resources/survivors/brute.tres" id="14_5l78f"]
+[ext_resource type="Script" path="res://scripts/resources/upgrade_def.gd" id="15_k1sfn"]
+[ext_resource type="Resource" path="res://resources/upgrades/damage.tres" id="16_g601c"]
+[ext_resource type="Resource" path="res://resources/upgrades/hp.tres" id="17_eh8qg"]
+[ext_resource type="Resource" path="res://resources/upgrades/rate.tres" id="18_0ml7k"]
+[ext_resource type="Resource" path="res://resources/upgrades/speed.tres" id="19_cgyw3"]
+
+[resource]
+script = ExtResource("9_5qh7m")
+survivors = Array[ExtResource("11_urygg")]([ExtResource("12_22mxl"), ExtResource("13_qipyu"), ExtResource("14_5l78f")])
+perks = Array[ExtResource("1_pio6x")]([ExtResource("2_2rm8q"), ExtResource("3_bdmhm"), ExtResource("4_ebnl3"), ExtResource("5_sdou3"), ExtResource("6_4b1nl"), ExtResource("7_63f53"), ExtResource("8_obpou")])
+upgrades = Array[ExtResource("15_k1sfn")]([ExtResource("16_g601c"), ExtResource("17_eh8qg"), ExtResource("18_0ml7k"), ExtResource("19_cgyw3")])
+spawn_table = ExtResource("10_qlxfl")

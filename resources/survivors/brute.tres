@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SurvivorClass" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/survivor_class.gd" id="1_2glxb"]
+[ext_resource type="Resource" path="res://resources/weapons/glove.tres" id="2_np0x6"]
+
+[resource]
+script = ExtResource("1_2glxb")
+id = &"brute"
+display_name = "Brute"
+description = "Slow, tough, crushing blows"
+weapon = ExtResource("2_np0x6")
+damage = 18.0
+max_hp = 140.0
+attack_interval = 0.7
+move_speed = 270.0

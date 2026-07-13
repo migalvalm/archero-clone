@@ -27,14 +27,17 @@ var stage := 1
 var enemies_alive := 0
 var door_open := false
 
+var _spawn_table: SpawnTable
+
 var _bounds: PackedVector2Array
 var _obstacle_rects: Array[Rect2] = []
 var _door_rect := Rect2(360.0 - DOOR_HALF, TOP - WALL, DOOR_HALF * 2.0, WALL)
 var _door_block: StaticBody2D
 var _floor: Node2D
 
-func setup(p_stage: int) -> void:
+func setup(p_stage: int, p_spawn_table: SpawnTable) -> void:
 	stage = p_stage
+	_spawn_table = p_spawn_table
 
 func _ready() -> void:
 	y_sort_enabled = true
@@ -151,17 +154,8 @@ func _add_static_triangle(points: Array) -> void:
 	add_child(body)
 
 func _spawn_enemies() -> void:
-	var total := mini(3 + stage, 12)
-	var shooters := clampi(roundi(total * 0.3), 1 if stage >= 2 else 0, 6)
-	var kinds: Array = []
-	for i in total - shooters:
-		kinds.append(Enemy.Kind.CHASER)
-	for i in shooters:
-		kinds.append(Enemy.Kind.SHOOTER)
-	if stage % 5 == 0:
-		kinds.append(Enemy.Kind.ELITE)
-	for k in kinds:
-		var e := Enemy.create(k, stage)
+	for def in _spawn_table.defs_for_stage(stage):
+		var e := Enemy.create(def, stage)
 		e.position = _find_spawn_pos(e.radius)
 		e.died.connect(_on_enemy_died)
 		add_child(e)

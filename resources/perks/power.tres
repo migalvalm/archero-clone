@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PerkDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/perk_def.gd" id="1_004hh"]
+
+[resource]
+script = ExtResource("1_004hh")
+id = &"power"
+title = "Power Shot"
+description = "Damage +30%"
+magnitude = 1.3

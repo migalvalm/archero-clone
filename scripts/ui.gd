@@ -236,17 +236,17 @@ func show_upgrade_menu(entries: Array, scrap: int) -> void:
 	_upgrade_box.add_child(close)
 	_upgrade_menu.visible = true
 
-func show_switch_menu(def: Dictionary) -> void:
+func show_switch_menu(def: SurvivorClass) -> void:
 	for child in _switch_box.get_children():
 		child.queue_free()
-	var title := _make_label("Switch to %s?" % def["name"], 30, Color(1.0, 0.85, 0.4))
+	var title := _make_label("Switch to %s?" % def.display_name, 30, Color(1.0, 0.85, 0.4))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_switch_box.add_child(title)
-	var desc := _make_label(def["desc"], 20, Color(0.85, 0.85, 0.9))
+	var desc := _make_label(def.description, 20, Color(0.85, 0.85, 0.9))
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_switch_box.add_child(desc)
-	var stats_text := "HP %d   ·   DMG %d   ·   %.1f shots/s   ·   SPD %d" % [
-		def["hp"], def["damage"], 1.0 / def["interval"], def["speed"]]
+	var stats_text := "HP %d   ·   DMG %d   ·   %.1f attacks/s   ·   SPD %d" % [
+		def.max_hp, def.damage, 1.0 / def.attack_interval, def.move_speed]
 	var stats := _make_label(stats_text, 20, Color(0.85, 0.75, 0.5))
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_switch_box.add_child(stats)
@@ -254,7 +254,7 @@ func show_switch_menu(def: Dictionary) -> void:
 	switch_btn.text = "Switch"
 	switch_btn.add_theme_font_size_override("font_size", 24)
 	switch_btn.custom_minimum_size = Vector2(0, 64)
-	switch_btn.pressed.connect(func () -> void: switch_confirmed.emit(def["id"]))
+	switch_btn.pressed.connect(func () -> void: switch_confirmed.emit(String(def.id)))
 	_switch_box.add_child(switch_btn)
 	var stay := Button.new()
 	stay.text = "Stay"
@@ -306,17 +306,17 @@ func update_hud(hp: float, max_hp: float, xp: int, xp_needed: int, location: Str
 	_level_label.text = "Lv %d" % level
 	_scrap_label.text = "Scrap %d" % scrap
 
-func show_level_menu(level: int, perks: Array) -> void:
+func show_level_menu(level: int, perks: Array[PerkDef]) -> void:
 	_level_title.text = "Level %d — choose an upgrade" % level
 	for child in _perk_box.get_children():
 		if child != _level_title:
 			child.queue_free()
 	for perk in perks:
 		var btn := Button.new()
-		btn.text = "%s\n%s" % [perk["title"], perk["desc"]]
+		btn.text = "%s\n%s" % [perk.title, perk.description]
 		btn.add_theme_font_size_override("font_size", 24)
 		btn.custom_minimum_size = Vector2(0, 92)
-		btn.pressed.connect(_on_perk_pressed.bind(perk["id"]))
+		btn.pressed.connect(_on_perk_pressed.bind(String(perk.id)))
 		_perk_box.add_child(btn)
 	_level_menu.visible = true
 

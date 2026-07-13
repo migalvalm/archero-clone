@@ -25,13 +25,13 @@ const WALL_COLOR := Color(0.28, 0.3, 0.26)
 const NPC_SPOTS := [Vector2(490.0, 820.0), Vector2(240.0, 680.0)]
 const NPC_FACINGS := [3, 1]  # direction rows, so they don't all stand identically
 
-var _npcs: Array = []
+var _npcs: Array[SurvivorClass] = []
 var _bounds: PackedVector2Array
 var _floor: Node2D
 var _fire: Node2D
 var _fire_phase := 0.0
 
-func setup(npcs: Array) -> void:
+func setup(npcs: Array[SurvivorClass]) -> void:
 	_npcs = npcs
 
 func _ready() -> void:
@@ -118,19 +118,19 @@ func _build_gate() -> void:
 
 func _build_npcs() -> void:
 	for i in _npcs.size():
-		var s: Dictionary = _npcs[i]
+		var s := _npcs[i]
 		var spot: Vector2 = NPC_SPOTS[i % NPC_SPOTS.size()]
 		var holder := Node2D.new()
 		holder.position = spot
 		var sprite := AnimatedSprite2D.new()
-		sprite.sprite_frames = CharacterSprites.get_frames(s["id"])
+		sprite.sprite_frames = CharacterSprites.get_frames(s.id)
 		sprite.scale = Vector2(1.4, 1.4)
 		sprite.offset = Vector2(0, -12)
 		sprite.play("idle_%d" % NPC_FACINGS[i % NPC_FACINGS.size()])
 		holder.add_child(sprite)
 		add_child(holder)
-		_add_world_label(s["name"], spot + Vector2(0.0, -104.0))
-		_add_trigger(spot, 62.0, func(): switch_requested.emit(s["id"]))
+		_add_world_label(s.display_name, spot + Vector2(0.0, -104.0))
+		_add_trigger(spot, 62.0, func(): switch_requested.emit(String(s.id)))
 
 func _add_world_label(text: String, center: Vector2) -> void:
 	var label := Label.new()

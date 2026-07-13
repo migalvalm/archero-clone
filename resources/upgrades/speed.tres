@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/upgrade_def.gd" id="1_ifefp"]
+
+[resource]
+script = ExtResource("1_ifefp")
+id = &"speed"
+title = "Move speed"
+bonus_label = "+3%"
+stat = 3
+mult_per_level = 1.03

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_def.gd" id="1_8mvb3"]
+
+[resource]
+script = ExtResource("1_8mvb3")
+id = &"chaser"
+speed_min = 120.0
+speed_max = 165.0

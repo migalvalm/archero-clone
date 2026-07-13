@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/upgrade_def.gd" id="1_tqmys"]
+
+[resource]
+script = ExtResource("1_tqmys")
+id = &"rate"
+title = "Fire rate"
+bonus_label = "+5%"
+stat = 2
+mult_per_level = 0.95

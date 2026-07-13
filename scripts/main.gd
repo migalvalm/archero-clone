@@ -2,40 +2,14 @@ extends Node2D
 
 enum Mode { CAMP, EXPEDITION }
 
-const PERKS := [
-	{"id": "rapid", "title": "Rapid Fire", "desc": "Attack speed +25%"},
-	{"id": "power", "title": "Power Shot", "desc": "Damage +30%"},
-	{"id": "multi", "title": "Multishot", "desc": "+1 arrow per volley"},
-	{"id": "pierce", "title": "Piercing", "desc": "Arrows pierce +1 enemy"},
-	{"id": "vital", "title": "Vitality", "desc": "Max HP +25"},
-	{"id": "swift", "title": "Swift Boots", "desc": "Move speed +12%"},
-	{"id": "heal", "title": "Mend", "desc": "Restore all HP"},
-]
-
-# Scout and brute fight with gloves (melee): strikes only trigger in close
-# range, hit everything in a frontal arc, and arrow perks don't apply to them.
-const SURVIVORS := [
-	{"id": "soldier", "name": "Soldier", "desc": "Balanced all-rounder", "weapon": "bow",
-		"damage": 12.0, "hp": 100.0, "interval": 0.5, "speed": 320.0},
-	{"id": "scout", "name": "Scout", "desc": "Fast and frail, quick jabs", "weapon": "glove",
-		"damage": 9.0, "hp": 80.0, "interval": 0.38, "speed": 380.0},
-	{"id": "brute", "name": "Brute", "desc": "Slow, tough, crushing blows", "weapon": "glove",
-		"damage": 18.0, "hp": 140.0, "interval": 0.7, "speed": 270.0},
-]
-
-const BOW_ONLY_PERKS := ["multi", "pierce"]
-
-const UPGRADE_DEFS := [
-	{"id": "damage", "title": "Damage", "bonus": "+2"},
-	{"id": "hp", "title": "Max HP", "bonus": "+10"},
-	{"id": "rate", "title": "Fire rate", "bonus": "+5%"},
-	{"id": "speed", "title": "Move speed", "bonus": "+3%"},
-]
+## All designer data (classes, weapons, perks, upgrades, enemies, spawn table)
+## lives in .tres resources; this registry is the single entry point.
+const DATA: GameData = preload("res://resources/game_data.tres")
 
 # Meta state — survives across expeditions.
 var mode := Mode.CAMP
 var scrap := 40
-var upgrades := {"damage": 0, "hp": 0, "rate": 0, "speed": 0}
+var upgrades := {}  # upgrade id -> level, filled from DATA in _ready.
 var survivor_id := "soldier"
 
 # Run state — reset per expedition.
@@ -53,6 +27,8 @@ var ui: GameUI
 
 func _ready() -> void:
 	randomize()
+	for u in DATA.upgrades:
+		upgrades[String(u.id)] = 0
 	# Merged with the room's own Y-sort so the player, enemies, projectiles,
 	# and obstacle cubes all overlap correctly by screen depth.
 	y_sort_enabled = true
@@ -72,14 +48,11 @@ func _ready() -> void:
 	_enter_camp()
 	_setup_dev_screenshot()
 
-func survivor_def(id: String) -> Dictionary:
-	for s in SURVIVORS:
-		if s["id"] == id:
-			return s
-	return SURVIVORS[0]
+func survivor_def(id: String) -> SurvivorClass:
+	return DATA.get_survivor(id)
 
 func upgrade_cost(id: String) -> int:
-	return 10 + upgrades[id] * 5
+	return DATA.get_upgrade(id).cost(upgrades[id])
 
 func _reset_run_state() -> void:
 	stage = 1
@@ -93,19 +66,29 @@ func _create_player() -> void:
 	if is_instance_valid(player):
 		player.remove_from_group("player")
 		player.queue_free()
-	player = Player.new(survivor_id)
+	player = Player.new(survivor_def(survivor_id))
 	player.died.connect(_on_player_died)
 	add_child(player)
 	_apply_base_stats()
 
 func _apply_base_stats() -> void:
 	var s := survivor_def(survivor_id)
-	player.weapon = s["weapon"]
-	player.damage = s["damage"] + 2.0 * upgrades["damage"]
-	player.max_hp = s["hp"] + 10.0 * upgrades["hp"]
+	player.damage = s.damage
+	player.max_hp = s.max_hp
+	player.attack_interval = s.attack_interval
+	player.move_speed = s.move_speed
+	for u in DATA.upgrades:
+		var level: int = upgrades[String(u.id)]
+		match u.stat:
+			UpgradeDef.Stat.DAMAGE:
+				player.damage = u.apply(player.damage, level)
+			UpgradeDef.Stat.MAX_HP:
+				player.max_hp = u.apply(player.max_hp, level)
+			UpgradeDef.Stat.ATTACK_INTERVAL:
+				player.attack_interval = u.apply(player.attack_interval, level)
+			UpgradeDef.Stat.MOVE_SPEED:
+				player.move_speed = u.apply(player.move_speed, level)
 	player.hp = player.max_hp
-	player.attack_interval = s["interval"] * pow(0.95, upgrades["rate"])
-	player.move_speed = s["speed"] * pow(1.03, upgrades["speed"])
 
 func _clear_area() -> void:
 	if is_instance_valid(room):
@@ -123,9 +106,9 @@ func _enter_camp() -> void:
 	_clear_area()
 	_create_player()
 	camp = Camp.new()
-	var npcs: Array = []
-	for s in SURVIVORS:
-		if s["id"] != survivor_id:
+	var npcs: Array[SurvivorClass] = []
+	for s in DATA.survivors:
+		if s.id != survivor_id:
 			npcs.append(s)
 	camp.setup(npcs)
 	camp.exit_entered.connect(_on_camp_exit)
@@ -160,7 +143,7 @@ func _load_room() -> void:
 	for p in get_tree().get_nodes_in_group("projectiles"):
 		p.queue_free()
 	room = Room.new()
-	room.setup(stage)
+	room.setup(stage, DATA.spawn_table)
 	room.cleared.connect(ui.show_hint)
 	room.exit_entered.connect(_on_room_exit)
 	room.enemy_killed.connect(_on_enemy_killed)
@@ -188,9 +171,10 @@ func _on_enemy_killed(xp_value: int) -> void:
 
 func _show_perk_menu() -> void:
 	get_tree().paused = true
-	var pool: Array = []
-	for perk in PERKS:
-		if player.weapon != "bow" and perk["id"] in BOW_ONLY_PERKS:
+	var ranged := player.weapon.kind == WeaponDef.Kind.RANGED
+	var pool: Array[PerkDef] = []
+	for perk in DATA.perks:
+		if perk.requires_ranged and not ranged:
 			continue
 		pool.append(perk)
 	pool.shuffle()
@@ -207,40 +191,25 @@ func _on_perk_chosen(id: String) -> void:
 
 func _apply_perk(id: String) -> void:
 	perk_counts[id] = perk_counts.get(id, 0) + 1
-	match id:
-		"rapid":
-			player.attack_interval *= 0.78
-		"power":
-			player.damage *= 1.3
-		"multi":
-			player.multishot += 1
-		"pierce":
-			player.pierce += 1
-		"vital":
-			player.max_hp += 25.0
-			player.hp += 25.0
-		"swift":
-			player.move_speed *= 1.12
-		"heal":
-			player.hp = player.max_hp
+	player.apply_perk(DATA.get_perk(id))
 	_refresh_side_panels()
 
 func _refresh_side_panels() -> void:
 	var stats := [
-		["Weapon", "Glove" if player.weapon == "glove" else "Bow"],
+		["Weapon", player.weapon.display_name],
 		["Damage", str(roundi(player.damage))],
 		["Attack rate", "%.1f/s" % (1.0 / player.attack_interval)],
 	]
-	if player.weapon == "bow":
+	if player.weapon.kind == WeaponDef.Kind.RANGED:
 		stats.append(["Arrows", str(player.multishot)])
 		stats.append(["Pierce", str(player.pierce)])
 	stats.append(["Move speed", str(roundi(player.move_speed))])
 	stats.append(["Max HP", str(roundi(player.max_hp))])
 	var perks := []
-	for perk in PERKS:
-		var count: int = perk_counts.get(perk["id"], 0)
+	for perk in DATA.perks:
+		var count: int = perk_counts.get(String(perk.id), 0)
 		if count > 0:
-			perks.append([perk["title"], "x%d" % count])
+			perks.append([perk.title, "x%d" % count])
 	ui.set_side_info(stats, perks)
 
 # --- Camp interactions ---
@@ -251,11 +220,12 @@ func _on_upgrade_requested() -> void:
 
 func _show_upgrade_menu() -> void:
 	var entries: Array = []
-	for def in UPGRADE_DEFS:
-		var cost := upgrade_cost(def["id"])
+	for def in DATA.upgrades:
+		var id := String(def.id)
+		var cost := def.cost(upgrades[id])
 		entries.append({
-			"id": def["id"],
-			"label": "%s %s  (Lv %d)  —  %d scrap" % [def["title"], def["bonus"], upgrades[def["id"]], cost],
+			"id": id,
+			"label": "%s %s  (Lv %d)  —  %d scrap" % [def.title, def.bonus_label, upgrades[id], cost],
 			"affordable": scrap >= cost,
 		})
 	ui.show_upgrade_menu(entries, scrap)

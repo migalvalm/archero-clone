@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PerkDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/perk_def.gd" id="1_vmqk5"]
+
+[resource]
+script = ExtResource("1_vmqk5")
+id = &"pierce"
+title = "Piercing"
+description = "Arrows pierce +1 enemy"
+effect = 3
+requires_ranged = true

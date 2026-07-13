@@ -1,49 +1,28 @@
 class_name Enemy
 extends CharacterBody2D
 
-enum Kind { CHASER, SHOOTER, ELITE }
-
 signal died(xp_value: int)
 
-var kind := Kind.CHASER
+var def: EnemyDef
 var max_hp := 26.0
 var hp := 26.0
 var speed := 140.0
 var contact_damage := 10.0
 var xp_value := 3
 var radius := 18.0
-var color := Color(0.9, 0.35, 0.3)
 
 var _touch_cd := 0.0
 var _shoot_cd := 2.0
 
-static func create(p_kind: Kind, stage: int) -> Enemy:
+static func create(p_def: EnemyDef, stage: int) -> Enemy:
 	var e := Enemy.new()
-	e.kind = p_kind
-	var scale_f := 1.0 + 0.18 * (stage - 1)
-	match p_kind:
-		Kind.CHASER:
-			e.max_hp = 26.0 * scale_f
-			e.speed = randf_range(120.0, 165.0)
-			e.contact_damage = 10.0 + 2.0 * (stage - 1)
-			e.xp_value = 3
-			e.radius = 18.0
-			e.color = Color(0.9, 0.35, 0.3)
-		Kind.SHOOTER:
-			e.max_hp = 20.0 * scale_f
-			e.speed = 105.0
-			e.contact_damage = 9.0 + 2.0 * (stage - 1)
-			e.xp_value = 4
-			e.radius = 16.0
-			e.color = Color(0.75, 0.4, 0.9)
-		Kind.ELITE:
-			e.max_hp = 130.0 * scale_f
-			e.speed = 90.0
-			e.contact_damage = 22.0 + 3.0 * (stage - 1)
-			e.xp_value = 15
-			e.radius = 30.0
-			e.color = Color(0.65, 0.13, 0.13)
+	e.def = p_def
+	e.max_hp = p_def.base_hp * (1.0 + p_def.hp_scale_per_stage * (stage - 1))
 	e.hp = e.max_hp
+	e.speed = randf_range(p_def.speed_min, p_def.speed_max)
+	e.contact_damage = p_def.contact_damage_base + p_def.contact_damage_per_stage * (stage - 1)
+	e.xp_value = p_def.xp_value
+	e.radius = p_def.radius
 	return e
 
 func _init() -> void:
@@ -66,22 +45,22 @@ func _physics_process(delta: float) -> void:
 	var to_player := player.global_position - global_position
 	var dist := to_player.length()
 	var dir := to_player.normalized()
-	match kind:
-		Kind.CHASER, Kind.ELITE:
+	if def.kites:
+		if dist > 330.0:
 			velocity = dir * speed
-		Kind.SHOOTER:
-			if dist > 330.0:
-				velocity = dir * speed
-			elif dist < 230.0:
-				velocity = -dir * speed
-			else:
-				velocity = dir.orthogonal() * speed * 0.4
-			_shoot_cd -= delta
-			if _shoot_cd <= 0.0:
-				_shoot_cd = randf_range(1.4, 2.1)
-				var bullet := Projectile.create(false, contact_damage, dir * 370.0, 0)
-				bullet.position = global_position + dir * (radius + 10.0)
-				get_parent().add_child(bullet)
+		elif dist < 230.0:
+			velocity = -dir * speed
+		else:
+			velocity = dir.orthogonal() * speed * 0.4
+	else:
+		velocity = dir * speed
+	if def.shoots:
+		_shoot_cd -= delta
+		if _shoot_cd <= 0.0:
+			_shoot_cd = randf_range(def.shot_interval_min, def.shot_interval_max)
+			var bullet := Projectile.create(false, contact_damage, dir * def.shot_speed, 0)
+			bullet.position = global_position + dir * (radius + 10.0)
+			get_parent().add_child(bullet)
 	move_and_slide()
 	_touch_cd = maxf(_touch_cd - delta, 0.0)
 	if _touch_cd == 0.0 and dist < radius + 26.0:
@@ -103,15 +82,16 @@ func take_damage(amount: float) -> void:
 func _draw() -> void:
 	var ground := Vector2(0.0, radius * 0.6)
 	Iso.draw_shadow(self, ground, radius * 1.15)
+	var color := def.color
 	var top_y := 0.0
-	match kind:
-		Kind.CHASER, Kind.ELITE:
+	match def.shape:
+		EnemyDef.Shape.CUBE:
 			var height := radius * 1.5
 			Iso.draw_cube(self, ground, radius, height, color)
 			top_y = ground.y - height - radius * 0.5
 			draw_circle(Vector2(-radius * 0.32, -radius * 0.25), radius * 0.16, Color.WHITE)
 			draw_circle(Vector2(radius * 0.32, -radius * 0.25), radius * 0.16, Color.WHITE)
-		Kind.SHOOTER:
+		EnemyDef.Shape.ORB:
 			var body_c := Vector2(0.0, -radius * 0.35)
 			draw_circle(body_c, radius, color)
 			draw_arc(body_c, radius, 0.0, TAU, 24, color.darkened(0.4), 3.0)

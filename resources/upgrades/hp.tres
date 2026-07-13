@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/upgrade_def.gd" id="1_17mld"]
+
+[resource]
+script = ExtResource("1_17mld")
+id = &"hp"
+title = "Max HP"
+bonus_label = "+10"
+stat = 1
+add_per_level = 10.0
