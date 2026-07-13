@@ -1,16 +1,16 @@
 class_name CharacterSprites
 extends RefCounted
-## Builds a SpriteFrames per character class from the isometric sheets in
-## assets/character/<class> (folder names match the survivor ids in main.gd).
-## Each sheet is a grid of 128x128 frames — 8 rows of facing directions
-## rotating clockwise from East (row 0 = E, 2 = S, 4 = W, 6 = N); the column
-## count varies per sheet (most are 14, some punch sheets are 15) so it is
-## derived from the texture width.
+## Builds a SpriteFrames per animation-sheet folder: survivor classes from
+## assets/character/<class> (folder names match the survivor ids in main.gd)
+## and zombies from assets/enemies/<folder>. Each sheet is a grid of square
+## frames — 8 rows of facing directions rotating clockwise from East
+## (row 0 = E, 2 = S, 4 = W, 6 = N); the frame size is the sheet height / 8
+## (128 for most sheets, 192 for the big zombies) and the column count varies
+## per sheet so it is derived from the width.
 
-const FRAME_SIZE := 128
 const DIRECTIONS := 8
 
-const SHEETS := {
+const CHARACTER_SHEETS := {
 	"idle": "Idle.png",
 	"run": "Run.png",
 	"attack": "Attack1.png",  # Bow shot.
@@ -18,21 +18,34 @@ const SHEETS := {
 	"attack3": "Attack3.png",
 	"die": "Die.png",
 }
+const ENEMY_SHEETS := {
+	"idle": "Idle.png",
+	"run": "Run.png",
+	"attack": "Attack1.png",
+	"die": "Die.png",
+}
 const LOOPING := ["idle", "run"]
 
-static var _frames_by_class := {}
+static var _frames_by_dir := {}
 
 static func get_frames(character_class: String) -> SpriteFrames:
-	if character_class not in _frames_by_class:
-		_frames_by_class[character_class] = _build(character_class)
-	return _frames_by_class[character_class]
+	return _get_cached("res://assets/character/" + character_class, CHARACTER_SHEETS)
 
-static func _build(character_class: String) -> SpriteFrames:
+static func get_enemy_frames(folder: String) -> SpriteFrames:
+	return _get_cached("res://assets/enemies/" + folder, ENEMY_SHEETS)
+
+static func _get_cached(base_dir: String, sheets: Dictionary) -> SpriteFrames:
+	if base_dir not in _frames_by_dir:
+		_frames_by_dir[base_dir] = _build(base_dir, sheets)
+	return _frames_by_dir[base_dir]
+
+static func _build(base_dir: String, sheets: Dictionary) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
-	for anim_name: String in SHEETS:
-		var tex: Texture2D = load("res://assets/character/%s/%s" % [character_class, SHEETS[anim_name]])
-		var columns := tex.get_width() / FRAME_SIZE
+	for anim_name: String in sheets:
+		var tex: Texture2D = load("%s/%s" % [base_dir, sheets[anim_name]])
+		var frame_size := tex.get_height() / DIRECTIONS
+		var columns := tex.get_width() / frame_size
 		for dir in DIRECTIONS:
 			var full := "%s_%d" % [anim_name, dir]
 			frames.add_animation(full)
@@ -41,7 +54,7 @@ static func _build(character_class: String) -> SpriteFrames:
 			for col in columns:
 				var frame := AtlasTexture.new()
 				frame.atlas = tex
-				frame.region = Rect2(col * FRAME_SIZE, dir * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE)
+				frame.region = Rect2(col * frame_size, dir * frame_size, frame_size, frame_size)
 				frames.add_frame(full, frame)
 	return frames
 

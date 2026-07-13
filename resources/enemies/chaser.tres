@@ -7,3 +7,4 @@ script = ExtResource("1_8mvb3")
 id = &"chaser"
 speed_min = 120.0
 speed_max = 165.0
+sprite_folders = PackedStringArray("ZombieCop1", "ZombieCop2", "ZombieCop3", "ZombieCop4", "ZombieFemale1", "ZombieFemale2", "ZombieFemale3", "ZombieFemale4", "ZombieFemale5", "ZombieFemale6", "ZombieFemale7", "ZombieGeneral1", "ZombieGeneral2", "ZombieMale1", "ZombieMale2", "ZombieMale3", "ZombieMale4", "ZombieMale5", "ZombieMale6", "ZombieMale7", "ZombieMale8", "ZombieMale9", "ZombieSoldier1", "ZombieSoldier2", "ZombieSoldier3", "ZombieSoldier4", "ZombieSoldier5", "ZombieSoldier6")

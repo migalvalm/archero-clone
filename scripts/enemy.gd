@@ -5,6 +5,10 @@ signal died(xp_value: int)
 
 const PROJECTILE_SCENE := preload("res://scenes/projectile.tscn")
 
+const SPRITE_SCALE := 1.4  # Matches the player; the sheets share one pixel scale.
+const FEET_BELOW_CENTER := 0.24  # Feet sit ~24% of a frame below its center.
+const HEAD_ABOVE_GROUND := 0.35  # Head tops out ~35% of a frame above the feet.
+
 var def: EnemyDef
 var max_hp := 26.0
 var hp := 26.0
@@ -15,6 +19,11 @@ var radius := 18.0
 
 var _touch_cd := 0.0
 var _shoot_cd := 2.0
+var _sprite: AnimatedSprite2D
+var _sprite_folder := ""
+var _frame_size := 128
+var _facing := Vector2.DOWN
+var _dying := false
 
 ## Call between instantiate() and add_child(); only stores data.
 func configure(p_def: EnemyDef, stage: int) -> void:
@@ -25,15 +34,29 @@ func configure(p_def: EnemyDef, stage: int) -> void:
 	contact_damage = p_def.contact_damage_base + p_def.contact_damage_per_stage * (stage - 1)
 	xp_value = p_def.xp_value
 	radius = p_def.radius
+	_sprite_folder = p_def.sprite_folders[randi() % p_def.sprite_folders.size()]
 
 func _ready() -> void:
 	# The scene's shape is local-to-scene, so this doesn't touch other enemies.
 	($CollisionShape2D.shape as CircleShape2D).radius = radius
 	_shoot_cd = randf_range(1.2, 2.2)
+	_sprite = $Sprite
+	_sprite.sprite_frames = CharacterSprites.get_enemy_frames(_sprite_folder)
+	_frame_size = _sprite.sprite_frames.get_frame_texture("idle_0", 0).get_height()
+	_sprite.scale = Vector2.ONE * SPRITE_SCALE
+	# Anchor the feet on the ground point the shadow is drawn at.
+	_sprite.offset = Vector2(
+		0.0, radius * 0.6 / SPRITE_SCALE - _frame_size * FEET_BELOW_CENTER
+	)
+	_sprite.play("idle_%d" % CharacterSprites.dir_index(_facing))
 
 func _physics_process(delta: float) -> void:
+	if _dying:
+		return
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null or player.hp <= 0.0:
+		velocity = Vector2.ZERO
+		_play_if_new("idle_%d" % CharacterSprites.dir_index(_facing))
 		return
 	var to_player := player.global_position - global_position
 	var dist := to_player.length()
@@ -55,11 +78,28 @@ func _physics_process(delta: float) -> void:
 			bullet.configure(false, contact_damage, dir * def.shot_speed, 0)
 			bullet.position = global_position + dir * (radius + 10.0)
 			get_parent().add_child(bullet)
+			_facing = dir
+			_sprite.stop()
+			_sprite.play("attack_%d" % CharacterSprites.dir_index(dir))
 	move_and_slide()
+	_facing = velocity if velocity != Vector2.ZERO else dir
+	_update_animation()
 	_touch_cd = maxf(_touch_cd - delta, 0.0)
 	if _touch_cd == 0.0 and dist < radius + 26.0:
 		player.take_damage(contact_damage)
 		_touch_cd = 0.9
+
+func _update_animation() -> void:
+	if _sprite.animation.begins_with("attack") and _sprite.is_playing():
+		return  # Let the spit animation finish.
+	if velocity != Vector2.ZERO:
+		_play_if_new("run_%d" % CharacterSprites.dir_index(velocity))
+	else:
+		_play_if_new("idle_%d" % CharacterSprites.dir_index(_facing))
+
+func _play_if_new(anim: String) -> void:
+	if _sprite.animation != anim or not _sprite.is_playing():
+		_sprite.play(anim)
 
 func take_damage(amount: float) -> void:
 	if hp <= 0.0:
@@ -70,30 +110,28 @@ func take_damage(amount: float) -> void:
 	tween.tween_property(self, "modulate", Color.WHITE, 0.15)
 	queue_redraw()
 	if hp <= 0.0:
-		died.emit(xp_value)
-		queue_free()
+		_die()
+
+func _die() -> void:
+	_dying = true
+	died.emit(xp_value)
+	# The corpse lingers for the death animation but is out of play: no
+	# collisions, no contact damage, and the player stops targeting it.
+	remove_from_group("enemies")
+	collision_layer = 0
+	collision_mask = 0
+	velocity = Vector2.ZERO
+	queue_redraw()  # Drop the health bar.
+	_sprite.stop()
+	_sprite.play("die_%d" % CharacterSprites.dir_index(_facing))
+	_sprite.animation_finished.connect(queue_free)
 
 func _draw() -> void:
 	var ground := Vector2(0.0, radius * 0.6)
 	Iso.draw_shadow(self, ground, radius * 1.15)
-	var color := def.color
-	var top_y := 0.0
-	match def.shape:
-		EnemyDef.Shape.CUBE:
-			var height := radius * 1.5
-			Iso.draw_cube(self, ground, radius, height, color)
-			top_y = ground.y - height - radius * 0.5
-			draw_circle(Vector2(-radius * 0.32, -radius * 0.25), radius * 0.16, Color.WHITE)
-			draw_circle(Vector2(radius * 0.32, -radius * 0.25), radius * 0.16, Color.WHITE)
-		EnemyDef.Shape.ORB:
-			var body_c := Vector2(0.0, -radius * 0.35)
-			draw_circle(body_c, radius, color)
-			draw_arc(body_c, radius, 0.0, TAU, 24, color.darkened(0.4), 3.0)
-			draw_circle(body_c + Vector2(-radius * 0.3, -radius * 0.3), radius * 0.35, color.lightened(0.25))
-			draw_circle(body_c + Vector2(0.0, radius * 0.15), 5.0, Color.WHITE)
-			top_y = body_c.y - radius
-	if hp < max_hp:
-		var w := radius * 2.0
-		var y := top_y - 12.0
-		draw_rect(Rect2(-radius, y, w, 6.0), Color(0.1, 0.1, 0.1, 0.8))
-		draw_rect(Rect2(-radius, y, w * clampf(hp / max_hp, 0.0, 1.0), 6.0), Color(0.35, 0.9, 0.35))
+	if _dying or hp >= max_hp:
+		return
+	var w := radius * 2.0
+	var y := ground.y - _frame_size * HEAD_ABOVE_GROUND * SPRITE_SCALE - 12.0
+	draw_rect(Rect2(-radius, y, w, 6.0), Color(0.1, 0.1, 0.1, 0.8))
+	draw_rect(Rect2(-radius, y, w * clampf(hp / max_hp, 0.0, 1.0), 6.0), Color(0.35, 0.9, 0.35))

@@ -53,10 +53,11 @@ inspector, not code changes.
 - `player.gd` — movement, auto-aim attacks (bow shots or glove
   strikes per class), animated character
 - `melee_slash.gd` — short-lived arc flash where a glove strike lands
-- `character_sprites.gd` — builds SpriteFrames from `assets/character`
-  sheets (128px cells, 8 direction rows clockwise from East, column count
-  derived from sheet width)
-- `enemy.gd` — data-driven enemy AI (chase / kite / shoot per `EnemyDef` flags)
+- `character_sprites.gd` — builds SpriteFrames from `assets/character` and
+  `assets/enemies` sheets (square cells sized from sheet height / 8, 8
+  direction rows clockwise from East, column count derived from sheet width)
+- `enemy.gd` — data-driven enemy AI (chase / kite / shoot per `EnemyDef`
+  flags), animated zombie picked from the def's sprite folders
 - `projectile.gd` — arrows and enemy bullets
 - `room.gd` — isometric arena: diamond-cut bounds, iso floor, walls, spawning, door
 - `ui.gd` — HUD, side panels, level-up / game-over / camp menus

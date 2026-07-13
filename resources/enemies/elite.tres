@@ -12,4 +12,4 @@ contact_damage_base = 22.0
 contact_damage_per_stage = 3.0
 xp_value = 15
 radius = 30.0
-color = Color(0.65, 0.13, 0.13, 1)
+sprite_folders = PackedStringArray("ZombieHulk1", "ZombieHulk2")
