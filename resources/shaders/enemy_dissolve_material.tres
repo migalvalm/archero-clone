@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3 uid="uid://cvxk8n5yqe2mp"]
+
+[ext_resource type="Shader" uid="uid://dwyhtmbtm3al2" path="res://resources/shaders/dissolve.gdshader" id="1_dissolve"]
+
+[resource]
+shader = ExtResource("1_dissolve")
+shader_parameter/progress = 0.0
+shader_parameter/dissolve_seconds = 0.9
+shader_parameter/edge_width = 0.15
+shader_parameter/edge_color = Color(1, 0.55, 0.15, 1)
+shader_parameter/noise_scale = 60.0

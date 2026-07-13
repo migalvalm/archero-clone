@@ -137,7 +137,8 @@ func _die() -> void:
 	queue_redraw()  # Drop the health bar.
 	_sprite.stop()
 	_sprite.play("die_%d" % CharacterSprites.dir_index(_facing))
-	_sprite.animation_finished.connect(queue_free)
+	# die_* doesn't loop, so the sprite freezes on the last frame; the corpse
+	# stays on the floor until the room is torn down.
 
 func _draw() -> void:
 	var ground := Vector2(0.0, radius * 0.6)
