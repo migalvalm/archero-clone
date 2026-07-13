@@ -1,6 +1,7 @@
 class_name CharacterSprites
 extends RefCounted
-## Builds a SpriteFrames from the isometric character sheets in assets/character.
+## Builds a SpriteFrames per character class from the isometric sheets in
+## assets/character/<class> (folder names match the survivor ids in main.gd).
 ## Each sheet is a 14-column x 8-row grid of 128x128 frames; rows are facing
 ## directions rotating clockwise from East (row 0 = E, 2 = S, 4 = W, 6 = N).
 
@@ -9,25 +10,25 @@ const COLUMNS := 14
 const DIRECTIONS := 8
 
 const SHEETS := {
-	"idle": "res://assets/character/Idle.png",
-	"run": "res://assets/character/Run.png",
-	"attack": "res://assets/character/Attack1.png",
-	"die": "res://assets/character/Die.png",
+	"idle": "Idle.png",
+	"run": "Run.png",
+	"attack": "Attack1.png",
+	"die": "Die.png",
 }
 const LOOPING := ["idle", "run"]
 
-static var _frames: SpriteFrames
+static var _frames_by_class := {}
 
-static func get_frames() -> SpriteFrames:
-	if _frames == null:
-		_frames = _build()
-	return _frames
+static func get_frames(character_class: String) -> SpriteFrames:
+	if character_class not in _frames_by_class:
+		_frames_by_class[character_class] = _build(character_class)
+	return _frames_by_class[character_class]
 
-static func _build() -> SpriteFrames:
+static func _build(character_class: String) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	for anim_name: String in SHEETS:
-		var tex: Texture2D = load(SHEETS[anim_name])
+		var tex: Texture2D = load("res://assets/character/%s/%s" % [character_class, SHEETS[anim_name]])
 		for dir in DIRECTIONS:
 			var full := "%s_%d" % [anim_name, dir]
 			frames.add_animation(full)

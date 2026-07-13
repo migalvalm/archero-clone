@@ -17,7 +17,7 @@ var _invuln := 0.0
 var _aim_dir := Vector2.UP
 var _sprite: AnimatedSprite2D
 
-func _init() -> void:
+func _init(character_class := "soldier") -> void:
 	add_to_group("player")
 	collision_layer = 1
 	collision_mask = 2 | 16
@@ -27,7 +27,7 @@ func _init() -> void:
 	shape.shape = circle
 	add_child(shape)
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = CharacterSprites.get_frames()
+	_sprite.sprite_frames = CharacterSprites.get_frames(character_class)
 	_sprite.scale = Vector2(1.4, 1.4)
 	_sprite.offset = Vector2(0, -12)
 	add_child(_sprite)
@@ -89,10 +89,6 @@ func _nearest_enemy() -> Node2D:
 
 func face(dir: Vector2) -> void:
 	_aim_dir = dir.normalized()
-
-func set_tint(color: Color) -> void:
-	# Tint the sprite, not the body: the damage flash animates body modulate.
-	_sprite.modulate = color
 
 func take_damage(amount: float) -> void:
 	if _invuln > 0.0 or hp <= 0.0:
