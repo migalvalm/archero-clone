@@ -3,11 +3,18 @@ extends CharacterBody2D
 
 signal died
 
+const MELEE_RANGE := 160.0  # An enemy must be this close before a glove user swings.
+const MELEE_HIT_RANGE := 185.0  # Slightly beyond trigger range so the lunge never whiffs.
+const MELEE_ARC := PI * 0.62  # ~112 degree frontal arc; every enemy inside it is hit.
+const LUNGE_SPEED := 420.0
+const LUNGE_DECEL := 2600.0
+
 var move_speed := 320.0
 var max_hp := 100.0
 var hp := 100.0
 var damage := 12.0
 var attack_interval := 0.25
+var weapon := "bow"
 var multishot := 1
 var pierce := 0
 var arrow_speed := 620.0
@@ -15,6 +22,7 @@ var arrow_speed := 620.0
 var _attack_cd := 0.0
 var _invuln := 0.0
 var _aim_dir := Vector2.UP
+var _lunge_vel := Vector2.ZERO
 var _sprite: AnimatedSprite2D
 
 func _init(character_class := "soldier") -> void:
@@ -40,14 +48,18 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = input_dir * move_speed
+	_lunge_vel = _lunge_vel.move_toward(Vector2.ZERO, LUNGE_DECEL * delta)
+	velocity = input_dir * move_speed + _lunge_vel
 	move_and_slide()
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
 	_invuln = maxf(_invuln - delta, 0.0)
 	if input_dir != Vector2.ZERO:
 		_aim_dir = input_dir.normalized()
 	elif _attack_cd == 0.0:
-		_shoot_nearest()
+		if weapon == "glove":
+			_melee_strike()
+		else:
+			_shoot_nearest()
 	_update_animation(input_dir)
 
 func _update_animation(input_dir: Vector2) -> void:
@@ -77,6 +89,27 @@ func _shoot_nearest() -> void:
 		arrow.position = global_position + dir * 50.0
 		get_parent().add_child(arrow)
 
+func _melee_strike() -> void:
+	# Glove behavior: no swinging at air — only attack once something is in reach.
+	var target := _nearest_enemy()
+	if target == null:
+		return
+	var to_target := target.global_position - global_position
+	if to_target.length() > MELEE_RANGE:
+		return
+	_aim_dir = to_target.normalized()
+	_attack_cd = attack_interval
+	_sprite.stop()
+	_sprite.play("attack_%d" % CharacterSprites.dir_index(_aim_dir))
+	_lunge_vel = _aim_dir * LUNGE_SPEED
+	var arc_cos := cos(MELEE_ARC * 0.5)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var to_e: Vector2 = e.global_position - global_position
+		var dist := to_e.length()
+		if dist <= MELEE_HIT_RANGE and (dist < 1.0 or to_e.normalized().dot(_aim_dir) >= arc_cos):
+			e.take_damage(damage)
+	add_child(MeleeSlash.create(_aim_dir, MELEE_HIT_RANGE, MELEE_ARC))
+
 func _nearest_enemy() -> Node2D:
 	var best: Node2D = null
 	var best_dist := INF
@@ -89,6 +122,11 @@ func _nearest_enemy() -> Node2D:
 
 func face(dir: Vector2) -> void:
 	_aim_dir = dir.normalized()
+
+## Called on room/camp transitions so a mid-punch lunge doesn't carry over.
+func reset_motion() -> void:
+	velocity = Vector2.ZERO
+	_lunge_vel = Vector2.ZERO
 
 func take_damage(amount: float) -> void:
 	if _invuln > 0.0 or hp <= 0.0:

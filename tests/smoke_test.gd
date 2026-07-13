@@ -42,6 +42,7 @@ func _process(delta: float) -> bool:
 			main._on_switch_confirmed("scout")
 			_check(main.player.move_speed == 380.0, "switching survivor applies its stats")
 			_check(main.player.damage == 9.0 + 2.0, "upgrades persist across survivors")
+			_check(main.player.weapon == "glove", "scout wields the melee glove")
 			scrap_before_run = main.scrap
 			main._start_expedition()
 			phase = 2
@@ -62,14 +63,22 @@ func _process(delta: float) -> bool:
 			_check(main.scrap == scrap_before_run + 100, "kills earn scrap")
 			phase = 4
 		4:
+			# Melee: the scout's glove strike hits an enemy dragged into range.
+			var punchbag: Enemy = null
+			for e in main.room.get_children():
+				if e is Enemy:
+					punchbag = e
+					break
+			punchbag.max_hp = 100000.0  # Survives the punch (and any perk-boosted damage).
+			punchbag.hp = punchbag.max_hp
+			punchbag.global_position = main.player.global_position + Vector2(60.0, 0.0)
+			var hp_before: float = punchbag.hp
+			main.player._melee_strike()
+			_check(punchbag.hp < hp_before, "glove strike damages enemy in range")
 			# Regression: two hits landing on one enemy in the same frame
 			# (multishot volley) must only count as one death.
 			var before: int = main.room.enemies_alive
-			var victim: Enemy = null
-			for e in main.room.get_children():
-				if e is Enemy:
-					victim = e
-					break
+			var victim := punchbag
 			victim.take_damage(999999.0)
 			victim.take_damage(999999.0)
 			_check(main.room.enemies_alive == before - 1, "double-hit kill only counts once")
